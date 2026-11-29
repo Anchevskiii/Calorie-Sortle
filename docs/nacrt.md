@@ -1,6 +1,6 @@
 # Izvedba po commitih
 
-[Naloga 1](naloge/n1.md) je zaključena z zasnovo v [README](../README.md). Naslednji koraki pokrivajo [nalogo 2](naloge/n2.md) za člana 2. Vsaka vrstica je predlog enega pregledljivega commita. Če skupinski servis še ni pripravljen, primer zahteve omogoča razvoj, povezava pa ostane odprta do preizkusa s pravim servisom.
+[Naloga 1](naloge/n1.md) je zaključena z [zasnovo storitev](storitve.md) in [razdelitvijo dela](skupina.md). Naslednji koraki pokrivajo [nalogo 2](naloge/n2.md) za člana 2. Vsaka vrstica je predlog enega pregledljivega commita. Če skupinski servis še ni pripravljen, primer zahteve omogoča razvoj, povezava pa ostane odprta do preizkusa s pravim servisom.
 
 | Korak | Vsebina commita | Kako preverimo rezultat |
 |---|---|---|
