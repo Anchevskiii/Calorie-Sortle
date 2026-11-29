@@ -1,0 +1,16 @@
+# Used by BuildKit for services/game-engine/Dockerfile (build context is the repository root).
+# Everything is ignored except the files this image needs.
+*
+!package.json
+!package-lock.json
+!tsconfig.base.json
+!services/game-engine/package.json
+!services/game-engine/tsconfig.json
+!services/game-engine/tsconfig.build.json
+!services/game-engine/prisma.config.ts
+!services/game-engine/docker-entrypoint.sh
+!services/game-engine/prisma/
+!services/game-engine/src/
+services/game-engine/src/generated/
+services/game-engine/src/**/*.spec.ts
+services/game-engine/src/test/
