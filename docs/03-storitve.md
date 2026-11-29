@@ -4,9 +4,11 @@ Poti v tabelah so poti **znotraj posamezne storitve**. Frontend jih kliče prek 
 
 Oznake v stolpcu *Dostop*: **javno** (brez prijave), **igralec** (prijavljen uporabnik), **admin** (vloga administratorja), **interno** (samo klici med storitvami, ne prek Gatewaya).
 
+Vsaka storitev ima poleg naštetih poti še `GET /health` (stanje storitve in baze, za healthcheck v Dockerju), `GET /openapi.json` in Swagger UI na `/docs`.
+
 ## API Gateway
 
-**Razvija:** `[Član 2]`
+**Razvija:** Miha Govedič
 
 **Naloga:** edina vstopna točka za Frontend.
 
@@ -27,7 +29,7 @@ Oznake v stolpcu *Dostop*: **javno** (brez prijave), **igralec** (prijavljen upo
 
 ## Users / Account Service
 
-**Razvija:** `[Član 2]` · **Baza:** Users DB
+**Razvija:** Miha Govedič · **Baza:** Users DB
 
 **Kaj počne:** registracija in prijava uporabnikov, izdaja JWT žetonov, upravljanje profila in vlog (igralec / admin).
 
@@ -49,55 +51,76 @@ Oznake v stolpcu *Dostop*: **javno** (brez prijave), **igralec** (prijavljen upo
 
 ## Food Catalog Service
 
-**Razvija:** `[Član 1]` · **Baza:** Food DB · **Zunanji vir:** USDA FoodData Central (prek adapterja)
+**Razvija:** Nika Varoščić · **Baza:** Food DB · **Zunanji vir:** USDA FoodData Central (prek adapterja)
 
-**Kaj počne:** hrani katalog jedi in pijač z vrednostmi petih kriterijev na 100 g, uvaža podatke iz USDA API-ja in Game Engineu vrača skupine živil, ki ustrezajo želeni težavnosti.
+**Kaj počne:** hrani katalog jedi in pijač z vrednostmi petih kriterijev na 100 g, uvaža podatke iz USDA API-ja in Game Engineu vrača skupine živil, ki ustrezajo želeni težavnosti. Baza živil ni javna: prek Gatewaya je dostopen samo seznam kriterijev.
 
-**Podatki:** `foods (id, fdc_id, name, name_sl, category, calories, fiber, water, protein, sugar, image_url, is_active)`
+**Podatki:**
+
+- `categories (id, key, name_sl, emoji)`
+- `foods (id, fdc_id, name, name_sl, category_id, calories, protein, fat, sugar, fiber, emoji, image_url, source, usda_data_type, is_active, created_at, updated_at)`
+
+Začetna živila (~150) so v datoteki seed, ki je bila enkrat ustvarjena iz USDA. Storitev ob zagonu USDA ne kliče.
+
+**Dodajanje živil (admin):** admin poišče živilo po USDA (po angleško), izbere zadetek ter vpiše slovensko ime, kategorijo in emoji. Živila, ki ga v USDA ni, vnese ročno. Dvojniki niso dovoljeni: živilo z istim USDA ID-jem ali istim slovenskim imenom vrne `409`.
 
 | Metoda | Pot | Opis | Dostop |
 |---|---|---|---|
 | GET | `/criteria` | Seznam kriterijev z enotami | javno |
-| GET | `/foods` | Seznam živil (iskanje `?q=`, `?category=`, strani) | javno |
-| GET | `/foods/{id}` | Podrobnosti enega živila z vsemi vrednostmi | javno |
-| GET | `/categories` | Seznam kategorij (sadje, pijače, sladice …) | javno |
-| GET | `/foods/sample?count=N&criterion=protein&difficulty=hard` | Vrne `count` (število živil v rundi) naključnih živil z različnimi vrednostmi, ki ustrezajo težavnosti | interno (Game Engine) |
-| POST | `/foods/import` | Uvoz živil iz USDA (`{ query, dataType, limit }` ali seznam `fdcId`) | admin / interno |
-| PUT | `/foods/{id}` | Ročni popravek (npr. slovensko ime, slika) | admin / interno |
-| PATCH | `/foods/{id}` | Skrij / prikaži živilo (`is_active`) | admin / interno |
-| DELETE | `/foods/{id}` | Izbris živila | admin / interno |
+| GET | `/foods` | Seznam živil (iskanje `?q=`, `?category=`, `?ids=`, `?active=`, strani) | admin / interno |
+| GET | `/foods/{id}` | Podrobnosti enega živila z vsemi vrednostmi | admin / interno |
+| GET | `/categories` | Seznam kategorij živil | admin / interno |
+| GET | `/foods/sample?count=5&criterion=protein&difficulty=hard&excludeIds=…` | Naključna živila z različnimi vrednostmi, ki ustrezajo težavnosti. Vrne tudi vrednosti in dejansko težavnost. | interno (Game Engine) |
+| GET | `/usda/search?q=mango` | Iskanje po USDA (po angleško) z vrednostmi in oznako, ali je živilo že v katalogu | admin / interno |
+| POST | `/foods` | Ročni vnos živila, ki ga v USDA ni | admin / interno |
+| POST | `/foods/import` | Uvoz izbranega zadetka iz USDA (`{ fdcId, nameSl, categoryKey, emoji? }`), živilo je takoj aktivno | admin / interno |
+| POST | `/categories` | Nova kategorija | admin / interno |
+| PUT | `/foods/{id}` | Popravek živila (slovensko ime, kategorija, emoji, vrednosti, `is_active` za skrivanje) | admin / interno |
+| PUT | `/categories/{id}` | Popravek kategorije | admin / interno |
+| DELETE | `/foods/{id}` | Trajni izbris živila | admin / interno |
+| DELETE | `/categories/{id}` | Izbris prazne kategorije (sicer `409`) | admin / interno |
+
+**Več:** zagon, zgradba kode in algoritem izbora živil v [services/food-catalog/README.md](../services/food-catalog/README.md).
 
 ---
 
 ## Game Engine Service
 
-**Razvija:** `[Član 1]` · **Baza:** Game DB
+**Razvija:** Nika Varoščić · **Baza:** Game DB
 
-**Kaj počne:** vsebuje pravila igre. Ustvari igro in runde, hrani prave vrednosti, preveri oddani vrstni red, izračuna točke, vodi življenja (klasični način), meri čas (način na čas) in pripravi dnevni izziv.
+**Kaj počne:** vsebuje pravila igre ([logika igre](02-logika-igre.md)). Ustvari igro in runde, hrani prave vrednosti, preveri oddani vrstni red, izračuna točke, vodi življenja (klasični način), meri čas (način na čas) in pripravi dnevni izziv. V ozadju zaključi potekle igre na čas in ponovno pošlje rezultate, ki jih Leaderboard ni sprejel.
 
 **Podatki:**
 
-- `games (id, user_id, mode, criterion, score, lives, started_at, ends_at, status)`
-- `rounds (id, game_id, number, criterion, difficulty, food_ids, correct_order, submitted_order, points)`
-- `daily_challenges (date, rounds_definition)`
+- `games (id, user_id, username, mode, criteria, status, score, lives, current_round, rounds_played, daily_date, settings, started_at, ends_at, finished_at, reported, report_attempts, report_error)`, kjer je `settings` kopija nastavitev ob začetku igre
+- `rounds (id, game_id, number, criterion, difficulty, foods, correct_order, submitted_order, points, correct_positions, answered_at)`, kjer je `foods` posnetek živil z vrednostmi
+- `daily_challenges (date, rounds, is_manual)`
+- `settings (round_size, lives, timed_seconds, difficulty_step, points_fully_correct, points_per_correct_position, multiplier_easy, multiplier_medium, multiplier_hard)`
 
 | Metoda | Pot | Opis | Dostop |
 |---|---|---|---|
-| POST | `/games` | Začne novo igro `{ mode: "classic" \| "daily" \| "timed", criterion? }`, vrne `gameId` in prvo rundo | igralec |
+| POST | `/games` | Začne novo igro `{ mode: "classic" \| "daily" \| "timed", criteria?: ["protein", …] }`, vrne `gameId` in prvo rundo | igralec |
 | GET | `/games/{gameId}` | Trenutno stanje igre (točke, življenja, preostali čas) | igralec |
-| GET | `/games/{gameId}/rounds/current` | Trenutna runda: živila in kriterij, **brez vrednosti** | igralec |
-| POST | `/games/{gameId}/rounds/{n}/answer` | Oddaja vrstnega reda `{ order: [foodId, …] }`, vrne pravilen vrstni red, vrednosti, točke in stanje | igralec |
-| POST | `/games/{gameId}/finish` | Predčasni konec igre; rezultat se pošlje Leaderboardu | igralec |
+| GET | `/games/{gameId}/rounds/current` | Trenutna runda: živila, kriterij in težavnost, **brez vrednosti** | igralec |
+| POST | `/games/{gameId}/rounds/{n}/answer` | Oddaja vrstnega reda `{ order: [foodId, …] }`, vrne pravilen vrstni red, vrednosti, točke, stanje in naslednjo rundo | igralec |
+| DELETE | `/games/{gameId}` | "Končaj igro": igra se opusti in ne šteje | igralec (svojo) |
 | GET | `/games/daily` | Podatki o današnjem izzivu in ali ga je igralec že odigral | igralec |
 | PUT | `/games/daily/{date}` | Ročna nastavitev dnevnega izziva za izbrani dan | admin / interno |
+| DELETE | `/games/daily/{date}` | Odstrani izziv za izbrani dan, dokler ga nihče ni začel (sicer `409`); ob naslednji zahtevi nastane nov | admin / interno |
+| GET | `/settings` | Nastavitve igre (število živil, življenja, čas, točke) | admin / interno |
+| PUT | `/settings` | Sprememba nastavitev igre | admin / interno |
 
-**Kliče:** Food Catalog (`GET /foods/sample`), Leaderboard & Stats (`POST /results`).
+**Kliče:** Food Catalog (`GET /foods/sample`, `GET /foods?ids=…`), Leaderboard & Stats (`POST /results`).
+
+**Igralec:** v nalogi 2 glavi `X-User-Id` in `X-User-Name`, ki ju nastavi API Gateway; v nalogi 3 JWT.
+
+**Več:** zagon, potek igre in kje v kodi so pravila v [services/game-engine/README.md](../services/game-engine/README.md).
 
 ---
 
 ## Leaderboard & Stats Service
 
-**Razvija:** `[Član 2]` · **Baza:** Stats DB
+**Razvija:** Miha Govedič · **Baza:** Stats DB
 
 **Kaj počne:** shranjuje končne rezultate iger, vodi lestvice (po načinu igre in obdobju) in računa statistiko igralcev ter živil (npr. katera živila igralci najpogosteje napačno razvrstijo).
 
@@ -121,7 +144,7 @@ Oznake v stolpcu *Dostop*: **javno** (brez prijave), **igralec** (prijavljen upo
 
 ## Admin Service
 
-**Razvija:** `[Član 3]` · **Baza:** Admin DB
+**Razvija:** Jan Ančevski · **Baza:** Admin DB
 
 **Kaj počne:** zaledje za administratorski vmesnik. Administratorska opravila izvaja tako, da kliče API-je drugih storitev, in vsako akcijo zapiše v revizijski dnevnik (*audit log*). Ne bere baz drugih storitev.
 
@@ -142,7 +165,7 @@ Oznake v stolpcu *Dostop*: **javno** (brez prijave), **igralec** (prijavljen upo
 
 ## Frontend (spletna aplikacija)
 
-**Razvija:** `[Član 3]`
+**Razvija:** Jan Ančevski
 
 **Kaj počne:** uporabniški vmesnik v brskalniku. Kliče **samo API Gateway**.
 
@@ -162,4 +185,6 @@ Zasloni:
 - Uporabljeni klici: `GET /foods/search` (iskanje živil), `GET /food/{fdcId}` in `POST /foods` (podrobnosti enega ali več živil).
 - Uporabljamo predvsem podatkovna tipa **SR Legacy** in **Foundation**, ker sta vrednosti hranil podana na 100 g.
 - Uvoz izvaja **samo Food Catalog Service** (adapter). Igra med igranjem ne kliče USDA API-ja, temveč dela z lastno bazo, zato je hitra in deluje tudi, če zunanji API ni dosegljiv.
-- Pri uvozu izločimo živila, ki nimajo vseh petih vrednosti.
+- Preslikava hranil (USDA nutrient ID): kalorije 1008 (nadomestno 2047, 2048), beljakovine 1003, maščobe 1004, sladkor 2000 (nadomestno 1063), vlaknine 1079.
+- Pri uvozu izločimo živila, ki nimajo vseh petih vrednosti. Vrednost 0 iz USDA je prava ničla, manjkajoča vrednost pa pomeni "ni analizirano".
+- Začetnih 150 živil je bilo enkrat prenesenih s skripto in so shranjena v repozitoriju, zato storitev ob zagonu ne potrebuje USDA ključa.

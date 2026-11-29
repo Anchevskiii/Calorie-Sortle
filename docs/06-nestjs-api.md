@@ -1,6 +1,6 @@
 # Dodajanje API-poti v NestJS
 
-Pred implementacijo v [pogodbah API](api.md) preveri metodo, pot, lastniško storitev, dostop, odjemalce, vhod in pričakovane odzive. Spremembo, ki vpliva na drugo storitev ali Frontend, uskladi z lastnikom in zapiši v pogodbo. Pri poti `GET /users/{id}` Account uporablja `@Controller('users')` in `@Get(':id')`, dogovorjena javna pot na Gatewayu pa je `GET /api/users/{id}`. Interne operacije odjemalci kličejo neposredno po omrežju Compose. JWT in preverjanje vlog sledita v [mejniku za nalogo 3](nacrt.md#ločen-mejnik-za-jwt).
+Pred implementacijo v [pogodbah API](04-pogodbe-api.md) preveri metodo, pot, lastniško storitev, dostop, odjemalce, vhod in pričakovane odzive. Spremembo, ki vpliva na drugo storitev ali Frontend, uskladi z lastnikom in zapiši v pogodbo. Pri poti `GET /users/{id}` Account uporablja `@Controller('users')` in `@Get(':id')`, dogovorjena javna pot na Gatewayu pa je `GET /api/users/{id}`. Interne operacije odjemalci kličejo neposredno po omrežju Compose. JWT in preverjanje vlog sledita v [mejniku za nalogo 3](07-nacrt.md#ločen-mejnik-za-jwt).
 
 ## Razporeditev kode
 
@@ -120,6 +120,6 @@ export class SetUserStatusDto {
 
 ## Preverjanje nove poti
 
-1. Iz korena zgradi prizadeto aplikacijo, na primer `npm run build -w @caloriesort/account`, in jo zaženi po [lokalnem vodiču](lokalno.md). V `/openapi.json` preveri metodo, pot, vhod, odzive in njihove sheme. Za interaktivni preizkus uporabi `/docs` iste aplikacije.
+1. Iz korena zgradi prizadeto aplikacijo, na primer `npm run build -w @caloriesort/account`, in jo zaženi po [lokalnem vodiču](05-lokalni-razvoj.md). V `/openapi.json` preveri metodo, pot, vhod, odzive in njihove sheme. Za interaktivni preizkus uporabi `/docs` iste aplikacije.
 2. Pošlji veljavno zahtevo in vsaj eno zahtevo za vsak dokumentirani pričakovani neuspeh. Pri vzorcu preveri `200` za obstoječi profil, `400` za neveljaven UUID in `404` za veljaven UUID brez računa. Pri `200` preveri, da odgovor vsebuje samo `id` in `username`.
 3. Pred oddajo zaženi ustrezne teste. Pri omrežni spremembi preizkusi klic iz dejanskega odjemalca v Compose. Če je pot javna, preveri še dogovorjeno kombinacijo metode in poti prek Gatewaya ter njegov OpenAPI.
