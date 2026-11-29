@@ -2,6 +2,8 @@
 
 Poti izhajajo iz [ciljne zasnove storitev](storitve.md). V prvi fazi prek Gatewaya odpremo javno registracijo, javni profil in potrjene javne poglede. Osebne in administratorske operacije preverjamo neposredno v lokalnem omrežju Compose. Za nalogo 2 štejemo različne implementirane operacije po metodi in storitvi.
 
+Za razporeditev kode, validacijo in OpenAPI uporabi [vodič za NestJS](nestjs-api.md).
+
 | Metoda | Account | Leaderboard |
 |---|---|---|
 | GET | `/users/{id}` za javni profil in interni `/users` za Admin | `/leaderboard` in `/leaderboard/daily/{date}` po potrditvi pravil |

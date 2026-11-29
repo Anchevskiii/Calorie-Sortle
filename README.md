@@ -31,4 +31,5 @@ docker compose up -d --build
 - [Arhitektura in komunikacija](docs/arhitektura.md)
 - [Potek in pravila igre](docs/igra.md)
 - [Ciljne storitve, API in vir podatkov](docs/storitve.md) · [Pogodbe za prvo implementacijo](docs/api.md)
+- [Dodajanje API-poti v NestJS](docs/nestjs-api.md)
 - [Načrt dela](docs/nacrt.md) · [Razdelitev dela](docs/skupina.md) · [Odprta vprašanja](docs/odprta-vprasanja.md)
