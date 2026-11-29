@@ -1,0 +1,14 @@
+# Navodila za delo v repozitoriju CalorieSort
+
+- Od prve spremembe uporabljaj namensko vejo za storitev, funkcionalnost ali skupno infrastrukturo. Vključitev v `main` poteka prek pull requesta. V eni veji je lahko več majhnih commitov.
+- Projektno dokumentacijo in uporabniku prikazane podatke piši v slovenščini. Kodo, komentarje, tehnične identifikatorje, poti API in sporočila commitov piši v angleščini. Npr. ključ `protein` ima prikazno ime »Beljakovine«.
+- Vse aplikacije sodijo v skupni npm workspace s korenskim zaklepom odvisnosti. Ohrani samostojno gradnjo, zagon in vsebnik vsake aplikacije, vključno s frontendom.
+- Pred dodajanjem funkcije preveri [potek igre](docs/igra.md) in [odprta vprašanja](docs/odprta-vprasanja.md). Odprto pravilo najprej uskladi z lastniki prizadetih storitev.
+
+- Pred spremembo preberi [opis domene in razdelitev dela](README.md), [trenutni načrt po commitih](docs/nacrt.md) in besedilo ustrezne [naloge](docs/naloge/). Upoštevaj razliko med trenutno fazo in ciljno zasnovo.
+- Pri delu člana 2 spreminjaj Gateway, Account, Leaderboard in zanje potrebne skupne nastavitve. Spremembo pogodbe z Game Enginom, Adminom ali Frontendom zapiši v [pogodbe API](docs/api.md) in označi, kateri odjemalec jo mora prevzeti.
+- Sledi enemu dogovorjenemu koraku naenkrat. Pred spremembami preveri stanje Gita in ohrani obstoječe delo drugih članov. V opis commita vključi zaključeno spremembo.
+- Vsaka aplikacija se mora dati zgraditi in zagnati posebej. Domenska logika sodi v lastniško storitev. Med storitvami uporabljaj dokumentirane omrežne pogodbe. Vsaka storitev izvaja migracije in poizvedbe izključno nad svojo bazo.
+- Ob spremembi poti posodobi validacijo, odzive in OpenAPI prizadete aplikacije. Na Gateway dodaj le izrecno dogovorjene javne kombinacije metode in poti. JWT uvedi v mejniku za nalogo 3.
+- Ob spremembi podatkovnega modela preveri migracijo na prazni in obstoječi bazi ter ponovljivost [seederja](docs/lokalno.md). Lokalne poverilnice hrani v prezrti datoteki okolja.
+- Pred zaključkom koraka izvedi njegovo preverjanje iz načrta, gradnjo in ustrezne teste prizadetih aplikacij. Za omrežne spremembe preveri dejanski tok v Compose. Poročaj, katere ukaze si izvedel in katera skupinska integracija še čaka.

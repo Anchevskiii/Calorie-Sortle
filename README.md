@@ -6,6 +6,8 @@ CalorieSort je spletna igra, v kateri igralec z vlečenjem (*drag & drop*) razvr
 
 Aplikacija je zgrajena kot sistem **5 mikrostoritev**, ki jih dopolnjujeta **Frontend** (spletna aplikacija) in **API Gateway**. Vse storitve komunicirajo prek **REST (JSON prek HTTP)**.
 
+README opisuje ciljno zasnovo iz prve naloge. Za implementacijo začnite pri [načrtu po commitih](docs/nacrt.md). Dopolnjujejo ga [arhitektura in meje storitev](docs/arhitektura.md), [pogodbe API za člana 2](docs/api.md), [lokalni zagon in začetni podatki](docs/lokalno.md) ter [navodila za agente](AGENTS.md).
+
 ---
 
 ## 1. Skupina in razdelitev dela
@@ -24,6 +26,8 @@ Aplikacija je zgrajena kot sistem **5 mikrostoritev**, ki jih dopolnjujeta **Fro
 ---
 
 ## 2. Opis igre
+
+Za razvoj uporabimo [potek igre po korakih](docs/igra.md). Pred implementacijo pravil in lestvic razčistimo [odprta vprašanja](docs/odprta-vprasanja.md).
 
 ### 2.1 Osnovni potek runde
 
