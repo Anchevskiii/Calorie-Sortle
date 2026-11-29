@@ -17,3 +17,57 @@ Pet domenskih storitev in API Gateway začnemo v NestJS. Vsaka aplikacija poslu�
 Za pet domenskih storitev velja zahteva po lastni bazi in operacijah iz [naloge 2](naloge/n2.md). Gateway je dodatna vstopna komponenta. Vsak član opredeli operacije svojih storitev in z drugim članom preveri vsaj en skupni tok.
 
 Game Engine po zaključku igre pokliče interni `POST /results` prek HTTP. Ponovljena zahteva za isto igro ohrani en sam rezultat. Dogovor o podatkih je v [pogodbah API](api.md). Zahtevo glede ogrodij in prihodnjo komunikacijo bomo razčistili v [odprtih vprašanjih](odprta-vprasanja.md).
+
+
+## Shema arhitekture
+
+```mermaid
+flowchart LR
+    Browser["Brskalnik"]
+
+    FE["<b>Frontend</b><br/>spletna aplikacija<br/>(igra + admin vmesnik)"]
+    GW(("<b>API Gateway</b><br/>REST API<br/>JWT, usmerjanje"))
+
+    Browser -->|HTTP| FE
+    FE -->|REST / JSON| GW
+
+    US["<b>Users / Account</b><br/>REST API"]
+    FC["<b>Food Catalog</b><br/>REST API"]
+    GE["<b>Game Engine</b><br/>REST API"]
+    LS["<b>Leaderboard & Stats</b><br/>REST API"]
+    AD["<b>Admin</b><br/>REST API"]
+
+    USDB[("Users DB")]
+    FCDB[("Food DB")]
+    GEDB[("Game DB")]
+    LSDB[("Stats DB")]
+    ADDB[("Admin DB")]
+
+    USDA[["USDA FoodData Central<br/>(zunanji API)"]]
+
+    GW --> US --> USDB
+    GW --> FC --> FCDB
+    GW --> GE --> GEDB
+    GW --> LS --> LSDB
+    GW --> AD --> ADDB
+
+    FC -.->|USDA adapter| USDA
+```
+
+**Legenda**
+
+- Krog = vstopna točka (API Gateway), pravokotnik = storitev, valj = baza podatkov.
+- Polne puščice = sinhroni REST klici (JSON prek HTTP).
+- Črtkana puščica = klic zunanjega API-ja prek adapterja v Food Catalog storitvi.
+- Zaradi preglednosti klici med storitvami (npr. Game Engine → Food Catalog) niso narisani v shemi, ampak so navedeni v spodnji tabeli.
+
+### Kdo koga kliče
+
+| Klicatelj | Kliče | Zakaj |
+|---|---|---|
+| Frontend | API Gateway | vse zahteve uporabnika |
+| API Gateway | vse storitve | posreduje zahteve glede na pot (`/api/users/...` → Users …) |
+| Game Engine | Food Catalog | dobi živila za rundo |
+| Game Engine | Leaderboard & Stats | ob koncu igre pošlje rezultat |
+| Admin | Users, Food Catalog, Leaderboard & Stats, Game Engine | administratorska opravila |
+| Food Catalog | USDA FoodData Central | uvoz podatkov o živilih |

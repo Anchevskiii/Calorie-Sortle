@@ -1,6 +1,6 @@
 # Pogodbe za Account, Leaderboard in Gateway
 
-Poti izhajajo iz [zasnove igre](../README.md). V prvi fazi prek Gatewaya odpremo javno registracijo, javni profil in potrjene javne poglede. Osebne in administratorske operacije preverjamo neposredno v lokalnem omrežju Compose. Za nalogo 2 štejemo različne implementirane operacije po metodi in storitvi.
+Poti izhajajo iz [ciljne zasnove storitev](storitve.md). V prvi fazi prek Gatewaya odpremo javno registracijo, javni profil in potrjene javne poglede. Osebne in administratorske operacije preverjamo neposredno v lokalnem omrežju Compose. Za nalogo 2 štejemo različne implementirane operacije po metodi in storitvi.
 
 | Metoda | Account | Leaderboard |
 |---|---|---|
@@ -11,7 +11,7 @@ Poti izhajajo iz [zasnove igre](../README.md). V prvi fazi prek Gatewaya odpremo
 
 Za drugo nalogo ostaneta pri Accountu odprti druga POST in druga DELETE operacija. Pri Leaderboardu je treba potrditi popravek in določiti drugo PUT ter še eno POST in DELETE operacijo. Izberemo jih glede na potrjene uporabniške ali administratorske tokove pred migracijami. [Odprta vprašanja](odprta-vprasanja.md)
 
-Account uveljavi enoličnost uporabniškega imena in e-pošte, shrani zgoščeno geslo ter za javni profil vrne samo ID in uporabniško ime. Registracija vedno ustvari igralca. Interni `PATCH /users/{id}` iz README podpira spremembo vloge ali blokado za Admin.
+Account uveljavi enoličnost uporabniškega imena in e-pošte, shrani zgoščeno geslo ter za javni profil vrne samo ID in uporabniško ime. Registracija vedno ustvari igralca. Interni `PATCH /users/{id}` iz ciljne zasnove storitev podpira spremembo vloge ali blokado za Admin.
 
 ## Game Engine → Leaderboard
 

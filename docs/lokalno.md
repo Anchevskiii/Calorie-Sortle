@@ -12,29 +12,25 @@ V korenu repozitorija z Node.js 22 in npm izvedi `npm ci` in `npm run build`. Na
 
 Vsak pregled zdravja vrne `status` z vrednostjo `ok` in ime aplikacije. Na poti `/docs` lahko operacijo preizkusiš v Swagger UI. Spremenljivka okolja `PORT` prepiše privzeta vrata posamezne aplikacije. Po spremembi kode ponovi gradnjo in zagon prizadete aplikacije. Frontend ima za zdaj rezerviran paket v workspaceu.
 
-## Načrt za Compose
+## Zagon z Docker Compose
 
-To je načrt za prihodnji korenski `compose.yaml`. V prvi različici vključimo `api-gateway`, `account`, `leaderboard` in njuni bazi PostgreSQL. Ostali člani dodajo svoje storitve v isto datoteko, ko imajo zagonljiv program. Privzeto omrežje Compose vsem omogoča naslavljanje po imenu storitve.
+V korenu zaženi `docker compose up -d --build` in nato `docker compose ps`. Docker Desktop mora poganjati Linux vsebnike. Compose zažene Gateway, Account, Leaderboard in dve bazi PostgreSQL. Na gostitelju so objavljena samo vrata Gatewaya na naslovu 127.0.0.1.
 
-| Od kod | Cilj | Predlagani naslov |
-|---|---|---|
-| Brskalnik na računalniku | Gateway | `http://localhost:3000/api` |
-| Gateway | Account | `http://account:3000` |
-| Gateway ali Game Engine | Leaderboard | `http://leaderboard:3000` |
-| Account | njegova baza | `account-db:5432/account` |
-| Leaderboard | njegova baza | `leaderboard-db:5432/leaderboard` |
+Odpri [Gateway health](http://localhost:3000/health) ali [Swagger UI](http://localhost:3000/docs). Če so vrata zasedena, kopiraj `.env.example` v `.env`, spremeni `GATEWAY_PORT` in ponovno zaženi Compose. Privzeti gesli sta namenjeni lokalnemu razvoju. Za lastni gesli uporabi znake, varne za URL, in ju nastavi pred prvo inicializacijo baz.
 
-Vsak vsebnik ima svoj omrežni naslov, zato lahko vse aplikacije poslušajo na vratih 3000. Na gostitelja objavimo samo vrata Gatewaya na `127.0.0.1` in pozneje Frontenda. Account in Leaderboard dobita vsak svoj PostgreSQL vsebnik, uporabnika, poimenovan nosilec podatkov in migracije. ID igralca pri rezultatu je referenca med storitvama brez tujega ključa čez bazi.
+Gateway v omrežju Compose doseže storitvi na `http://account:3000` in `http://leaderboard:3000`. Povezavi preveriš iz njegovega vsebnika:
 
-Vsaka od petih domenskih storitev dobi takšno lastno lokalno bazo in seeder. Za dostop do podatkov izberemo Prisma Client, vsaka storitev pa v svoji mapi hrani shemo Prisma in migracije SQL. Vhod validiramo pred poizvedbo. Pri ročnih poizvedbah uporabimo vezane parametre, dovoljene stolpce za razvrščanje pa izberemo iz vnaprej določenega seznama.
+```sh
+docker compose exec api-gateway node -e "Promise.all([process.env.ACCOUNT_URL, process.env.LEADERBOARD_URL].map(async url => console.log(await (await fetch(url + '/health')).json())))"
+```
 
-## Predvideni razvojni zagon
+Account dobi povezavo do `account-db:5432/account`, Leaderboard pa do `leaderboard-db:5432/leaderboard`. Vsaka baza hrani podatke na svojem poimenovanem nosilcu. Okolje ustaviš z `docker compose down`, ki ohrani oba nosilca.
 
-1. Razvijalec prekopira prihodnjo `.env.example` v lokalno `.env`. Vzorec našteje vrata Gatewaya, interna naslova aplikacij ter nastavitve obeh baz.
-2. `docker compose up -d --build` zgradi slike in zažene storitve. Zagonski ukaz vsake domenske aplikacije ob vsakem zagonu njenega razvojnega vsebnika počaka na pripravljeno bazo, izvede `prisma migrate deploy`, njen seeder in nato zažene HTTP-strežnik. Če migracija ali seed spodleti, se zagon ustavi z napako. Spremenjene vzorce vključimo s ponovno gradnjo slike.
-3. `curl.exe "http://localhost:3000/api/leaderboard?mode=classic&period=all"` na Windows vrne lestvico s spodnjima igralcema. Po `docker compose down` in ponovnem zagonu podatki ostanejo na nosilcih.
+## Načrt za migracije in seeder
 
-## Dogovor za seeder
+Ko dodamo modele Prisma, bo vsaka domenska aplikacija pred zagonom HTTP izvedla `prisma migrate deploy` in svoj seeder. Trenutno aplikaciji ponujata pregled zdravja in OpenAPI.
+
+Vsaka storitev hrani svojo shemo Prisma in migracije SQL. ID igralca pri rezultatu je referenca med storitvama brez tujega ključa čez bazi. Vhod validiramo pred poizvedbo. Pri ročnih poizvedbah uporabimo vezane parametre, stolpce za razvrščanje pa izberemo iz vnaprej določenega seznama.
 
 Account pripravi igralca `ana` in `bor` ter lokalnega administratorja. Vsak ima stabilen testni UUID. Leaderboard pripravi isti referenci igralcev, dve klasični igri (Ana 20 točk, Bor 10) in primer dnevnega izziva s stalnim datumom. Ključi iger in čas zaključka so stalni, zato je rezultat preverljiv tudi pozneje.
 
