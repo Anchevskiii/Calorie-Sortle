@@ -2,6 +2,8 @@
 
 Poti izhajajo iz [ciljne zasnove storitev](storitve.md). V prvi fazi prek Gatewaya odpremo javno registracijo, javni profil in potrjene javne poglede. Osebne in administratorske operacije preverjamo neposredno v lokalnem omrežju Compose. Za nalogo 2 štejemo različne implementirane operacije po metodi in storitvi.
 
+Za razporeditev kode, validacijo in OpenAPI uporabi [vodič za NestJS](nestjs-api.md).
+
 | Metoda | Account | Leaderboard |
 |---|---|---|
 | GET | `/users/{id}` za javni profil in interni `/users` za Admin | `/leaderboard` in `/leaderboard/daily/{date}` po potrditvi pravil |
@@ -9,7 +11,7 @@ Poti izhajajo iz [ciljne zasnove storitev](storitve.md). V prvi fazi prek Gatewa
 | PUT | Interna `/users/{id}/profile` za zamenjavo profila in `/users/{id}/status` za nastavitev blokade | Predlog za Admin je interni `/results/{id}` za popravek rezultata |
 | DELETE | Interni `/users/{id}` za izbris računa | Interni `/results/{id}` za odstranitev spornega rezultata |
 
-Za drugo nalogo ostaneta pri Accountu odprti druga POST in druga DELETE operacija. Pri Leaderboardu je treba potrditi popravek in določiti drugo PUT ter še eno POST in DELETE operacijo. Izberemo jih glede na potrjene uporabniške ali administratorske tokove pred migracijami. [Odprta vprašanja](odprta-vprasanja.md)
+Manjkajoče operacije in odjemalci, ki bi jih uporabljali, so navedeni v [matriki za nalogo 2](#matrika-operacij-za-nalogo-2).
 
 Account uveljavi enoličnost uporabniškega imena in e-pošte, shrani zgoščeno geslo ter za javni profil vrne samo ID in uporabniško ime. Registracija vedno ustvari igralca. Interni `PATCH /users/{id}` iz ciljne zasnove storitev podpira spremembo vloge ali blokado za Admin.
 
@@ -38,3 +40,23 @@ Za dnevni izziv uporabimo datum izziva, ki ga pošlje Game Engine. Pravilo za do
 ## Meja Gatewaya
 
 Začnemo z registracijo, javnim profilom in javnimi lestvicami. Gateway posreduje metodo, poizvedbo, telo in status odgovora. Neznana pot vrne 404, nedosegljiva storitev 502 in prekoračen čas čakanja 504. Dovoljene kombinacije metod in poti naštejemo izrecno, da npr. `DELETE /api/users/{id}` ne postane javna operacija. Glavi `X-User-Id` in `X-User-Role` iz brskalnika zavržemo. Prijava, osveževanje žetonov, `/users/me`, osebna statistika in javni vhod za administracijo sledijo v fazi JWT.
+
+## Matrika operacij za nalogo 2
+
+Za vsako domensko storitev sta navedeni po dve operaciji na zahtevano metodo. Poti so relativne glede na posamezno storitev. Oznaka **predlog** pomeni, da morajo lastniki potrditi pot in pripadajoči tok pred migracijami. Zaščitene operacije so v tej fazi namenjene preizkusu v lokalnem omrežju Compose.
+
+| Storitev | GET | POST | PUT | DELETE |
+|---|---|---|---|---|
+| Account | `/users/{id}` za javni profil<br>`/users` za seznam računov | `/auth/register` za registracijo<br>**Predlog** `/invitations` za pripravo vabila igralcu | `/users/{id}/profile` za zamenjavo profila<br>`/users/{id}/status` za nastavitev blokade | `/users/{id}` za izbris računa<br>**Predlog** `/invitations/{id}` za preklic neporabljenega vabila |
+| Leaderboard & Stats | `/leaderboard` za lestvico izbranega načina<br>`/leaderboard/daily/{date}` za dnevno lestvico | `/results` za sprejem končane igre<br>**Predlog** `/results/{id}/reports` za prijavo spornega rezultata | **Predlog** `/results/{id}` za popravek rezultata<br>**Predlog** `/results/{id}/visibility` za nastavitev vidnosti na javnih lestvicah | `/results/{id}` za odstranitev rezultata<br>**Predlog** `/results/{id}/reports/{reportId}` za umik napačne prijave |
+| Food Catalog | `/foods` za pregled kataloga<br>`/foods/sample` za izbor živil v rundi | `/foods/import` za uvoz iz USDA<br>**Predlog** `/foods` za ročni vnos živila, ki ga v viru ni | `/foods/{id}` za popravek podatkov živila<br>**Predlog** `/foods/{id}/availability` za nastavitev razpoložljivosti v igri | `/foods/{id}` za izbris živila<br>**Predlog** `/foods/{id}/image` za odstranitev povezave do slike |
+| Game Engine | `/games/{gameId}` za stanje igre<br>`/games/{gameId}/rounds/current` za trenutno rundo | `/games` za začetek igre<br>`/games/{gameId}/rounds/{n}/answer` za oddajo vrstnega reda | `/games/daily/{date}` za nastavitev dnevnega izziva<br>**Predlog** `/games/{gameId}/rounds/{n}/draft-order` za shranjevanje vrstnega reda pred oddajo | **Predlog** `/games/{gameId}` za odstranitev opuščene igre brez rezultata<br>**Predlog** `/games/daily/{date}` za umik izziva, ki ga še nihče ni začel |
+| Admin | `/admin/dashboard` za pregled sistema<br>`/admin/audit-log` za pregled revizijskega dnevnika | `/admin/foods/import` za zagon uvoza<br>**Predlog** `/admin/results/{id}/reports` za evidentiranje spornega rezultata | `/admin/daily-challenge/{date}` za nastavitev dnevnega izziva<br>**Predlog** `/admin/results/{id}` za popravek rezultata | `/admin/results/{id}` za odstranitev rezultata<br>**Predlog** `/admin/daily-challenge/{date}` za umik še nezačetega izziva |
+
+### Dogovori med lastniki
+
+- **Account, Admin in Frontend.** Potrdijo, ali potrebujejo vabila za zaprto preizkušanje. Admin bi klical ustvarjanje in preklic vabil, Frontend pa bi pri registraciji posredoval kodo, če se skupina odloči za uporabo vabil. Potrdijo tudi, kdo sme ustvariti vabilo in kdaj se porabi.
+- **Leaderboard, Admin in Frontend.** Admin bi klical interne operacije za prijavo, umik prijave, popravek in vidnost rezultata. Lastniki določijo, ali se skriti rezultat upošteva v osebni in globalni statistiki ter kaj se po skrivanju prikaže na javnih pogledih v Frontendu.
+- **Food Catalog, Admin in Game Engine.** Admin bi klical ročni vnos, nastavitev razpoložljivosti in odstranitev slike. Ročni vnos mora vsebovati vseh pet hranilnih vrednosti na 100 g. Lastniki potrdijo razmerje med novo nastavitvijo razpoložljivosti in obstoječim predlogom `PATCH /foods/{id}` ter obravnavo živil v že ustvarjenih rundah.
+- **Game Engine, Frontend in Admin.** Frontend bi shranjeval osnutek za obnovitev runde. Osnutek ne spremeni točk, življenj ali strežniškega roka in ne razkrije pravilnega vrstnega reda. Lastniki določijo, kdaj se igra šteje za opuščeno. Predlagani izbris igre velja le za klasični in časovni način brez rezultata. Admin bi klical umik dnevnega izziva pred prvim začetim poskusom.
+- **Admin in Frontend.** Potrdita predlagane administratorske zaslone za prijavo in popravek rezultata ter umik izziva. Admin kliče lastniško storitev in zabeleži izveden poseg v revizijski dnevnik.
