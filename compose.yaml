@@ -86,7 +86,39 @@ services:
       timeout: 3s
       retries: 12
 
+  game-engine:
+    build:
+      context: .
+      dockerfile: services/game-engine/Dockerfile
+    environment:
+      PORT: 3000
+      DATABASE_URL: "postgresql://game_engine:${GAME_ENGINE_DB_PASSWORD:-game_engine_local}@game-engine-db:5432/game_engine"
+      DB_POOL_MAX: 5
+      FOOD_CATALOG_URL: http://food-catalog:3000
+      LEADERBOARD_URL: http://leaderboard:3000
+      DAILY_TIMEZONE: Europe/Ljubljana
+    depends_on:
+      game-engine-db:
+        condition: service_healthy
+      food-catalog:
+        condition: service_healthy
+
+  game-engine-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: game_engine
+      POSTGRES_USER: game_engine
+      POSTGRES_PASSWORD: "${GAME_ENGINE_DB_PASSWORD:-game_engine_local}"
+    volumes:
+      - game-engine-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "game_engine", "-d", "game_engine"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
 volumes:
   account-data:
   leaderboard-data:
   food-catalog-data:
+  game-engine-data:
