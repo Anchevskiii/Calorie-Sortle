@@ -1,0 +1,68 @@
+// Food Catalog database. Column names are snake_case in PostgreSQL (README, section 4.3).
+
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum FoodSource {
+  usda
+  manual
+
+  @@map("food_source")
+}
+
+model Category {
+  id     Int    @id @default(autoincrement())
+  /// Technical key, e.g. "fruit".
+  key    String @unique
+  /// Display name in Slovenian, e.g. "Sadje".
+  nameSl String @map("name_sl")
+  emoji  String
+  foods  Food[]
+
+  @@map("categories")
+}
+
+model Food {
+  id           Int        @id @default(autoincrement())
+  /// USDA FoodData Central ID. Empty for foods added by hand.
+  fdcId        Int?       @unique @map("fdc_id")
+  /// Original USDA description.
+  name         String
+  nameSl       String     @map("name_sl")
+  categoryId   Int        @map("category_id")
+  category     Category   @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  /// Values per 100 g, rounded to one decimal.
+  calories     Float
+  protein      Float
+  fat          Float
+  sugar        Float
+  fiber        Float
+  emoji        String?
+  imageUrl     String?    @map("image_url")
+  source       FoodSource @default(usda)
+  usdaDataType String?    @map("usda_data_type")
+  /// Hidden foods never appear in a game.
+  isActive     Boolean    @default(true) @map("is_active")
+  createdAt    DateTime   @default(now()) @map("created_at")
+  updatedAt    DateTime   @updatedAt @map("updated_at")
+
+  @@index([isActive, categoryId])
+  @@map("foods")
+}
+
+/// Seed versions that were already applied. A version runs only once, so foods
+/// the admin deletes or edits are not brought back on the next start-up.
+model SeedVersion {
+  version   Int      @id
+  appliedAt DateTime @default(now()) @map("applied_at")
+
+  @@map("seed_versions")
+}

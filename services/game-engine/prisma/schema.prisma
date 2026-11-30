@@ -1,0 +1,123 @@
+// Game Engine database (README, section 4.4). Column names are snake_case in PostgreSQL.
+
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum GameMode {
+  classic
+  timed
+  daily
+
+  @@map("game_mode")
+}
+
+enum GameStatus {
+  active
+  finished
+  abandoned
+
+  @@map("game_status")
+}
+
+enum Difficulty {
+  easy
+  medium
+  hard
+
+  @@map("difficulty")
+}
+
+model Game {
+  id             String     @id @default(uuid()) @db.Uuid
+  /// Player ID from the request (X-User-Id now, JWT `sub` in assignment 3).
+  userId         String     @map("user_id")
+  /// Player name when the game started, sent to Leaderboard (D11).
+  username       String
+  mode           GameMode
+  /// Criteria the player selected (D1). Daily games list the challenge criteria.
+  criteria       String[]
+  status         GameStatus @default(active)
+  score          Int        @default(0)
+  /// Lives left, only in classic mode.
+  lives          Int?
+  /// Number of the round the player is on now (starts at 1).
+  currentRound   Int        @default(1) @map("current_round")
+  roundsPlayed   Int        @default(0) @map("rounds_played")
+  /// Day of the daily challenge; together with user_id unique, so it can be played once (D8).
+  dailyDate      DateTime?  @map("daily_date") @db.Date
+  /// Copy of the game settings at the start, so admin changes do not affect running games.
+  settings       Json
+  startedAt      DateTime   @default(now()) @map("started_at")
+  /// End of a timed game, decided by the server (D7).
+  endsAt         DateTime?  @map("ends_at")
+  finishedAt     DateTime?  @map("finished_at")
+  /// Whether Leaderboard has accepted the result (D12).
+  reported       Boolean    @default(false)
+  reportAttempts Int        @default(0) @map("report_attempts")
+  /// Set when Leaderboard refused the result for good (4xx); then it is not retried.
+  reportError    String?    @map("report_error")
+  rounds         Round[]
+
+  @@unique([userId, dailyDate])
+  @@index([userId, status])
+  @@index([status, mode, endsAt])
+  @@index([status, reported])
+  @@map("games")
+}
+
+model Round {
+  id               Int        @id @default(autoincrement())
+  gameId           String     @map("game_id") @db.Uuid
+  game             Game       @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  number           Int
+  criterion        String
+  difficulty       Difficulty
+  /// Snapshot of the foods with their values, in the order shown to the player.
+  foods            Json
+  /// Food IDs from the smallest to the largest value.
+  correctOrder     Int[]      @map("correct_order")
+  submittedOrder   Int[]      @map("submitted_order")
+  points           Int?
+  correctPositions Int?       @map("correct_positions")
+  answeredAt       DateTime?  @map("answered_at")
+  createdAt        DateTime   @default(now()) @map("created_at")
+
+  @@unique([gameId, number])
+  @@map("rounds")
+}
+
+model DailyChallenge {
+  date      DateTime @id @db.Date
+  /// Three rounds: criterion, difficulty and the foods with values.
+  rounds    Json
+  /// True when the admin set it by hand (PUT /games/daily/:date).
+  isManual  Boolean  @default(false) @map("is_manual")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("daily_challenges")
+}
+
+/// Game rules the admin can change (one row, id = 1).
+model Settings {
+  id                       Int      @id @default(1)
+  roundSize                Int      @map("round_size")
+  lives                    Int
+  timedSeconds             Int      @map("timed_seconds")
+  difficultyStep           Int      @map("difficulty_step")
+  pointsFullyCorrect       Int      @map("points_fully_correct")
+  pointsPerCorrectPosition Int      @map("points_per_correct_position")
+  multiplierEasy           Float    @map("multiplier_easy")
+  multiplierMedium         Float    @map("multiplier_medium")
+  multiplierHard           Float    @map("multiplier_hard")
+  updatedAt                DateTime @updatedAt @map("updated_at")
+
+  @@map("settings")
+}

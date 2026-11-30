@@ -1,0 +1,14 @@
+[
+  { "id": 1, "key": "fruit", "nameSl": "Sadje", "emoji": "🍎" },
+  { "id": 2, "key": "vegetables", "nameSl": "Zelenjava", "emoji": "🥦" },
+  { "id": 3, "key": "legumes", "nameSl": "Stročnice", "emoji": "🫘" },
+  { "id": 4, "key": "grains", "nameSl": "Žita in pekovski izdelki", "emoji": "🍞" },
+  { "id": 5, "key": "dairy-eggs", "nameSl": "Mlečni izdelki in jajca", "emoji": "🥛" },
+  { "id": 6, "key": "meat-fish", "nameSl": "Meso in ribe", "emoji": "🍗" },
+  { "id": 7, "key": "nuts-seeds", "nameSl": "Oreški in semena", "emoji": "🥜" },
+  { "id": 8, "key": "oils-fats", "nameSl": "Olja in maščobe", "emoji": "🫒" },
+  { "id": 9, "key": "sweets-snacks", "nameSl": "Sladice in prigrizki", "emoji": "🍫" },
+  { "id": 10, "key": "dishes", "nameSl": "Jedi", "emoji": "🍕" },
+  { "id": 11, "key": "soft-drinks", "nameSl": "Brezalkoholne pijače", "emoji": "🧃" },
+  { "id": 12, "key": "alcoholic-drinks", "nameSl": "Alkoholne pijače", "emoji": "🍺" }
+]

@@ -1,0 +1,124 @@
+services:
+  api-gateway:
+    build:
+      context: .
+      dockerfile: services/api-gateway/Dockerfile
+    ports:
+      - "127.0.0.1:${GATEWAY_PORT:-3000}:3000"
+    environment:
+      PORT: 3000
+      ACCOUNT_URL: http://account:3000
+      LEADERBOARD_URL: http://leaderboard:3000
+  account:
+    build:
+      context: .
+      dockerfile: services/account/Dockerfile
+    environment:
+      PORT: 3000
+      DATABASE_URL: "postgresql://account:${ACCOUNT_DB_PASSWORD:-account_local}@account-db:5432/account?connection_limit=5"
+    depends_on:
+      account-db:
+        condition: service_healthy
+
+  account-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: account
+      POSTGRES_USER: account
+      POSTGRES_PASSWORD: "${ACCOUNT_DB_PASSWORD:-account_local}"
+    volumes:
+      - account-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "account", "-d", "account"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  leaderboard:
+    build:
+      context: .
+      dockerfile: services/leaderboard/Dockerfile
+    environment:
+      PORT: 3000
+      DATABASE_URL: "postgresql://leaderboard:${LEADERBOARD_DB_PASSWORD:-leaderboard_local}@leaderboard-db:5432/leaderboard?connection_limit=5"
+    depends_on:
+      leaderboard-db:
+        condition: service_healthy
+
+  leaderboard-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: leaderboard
+      POSTGRES_USER: leaderboard
+      POSTGRES_PASSWORD: "${LEADERBOARD_DB_PASSWORD:-leaderboard_local}"
+    volumes:
+      - leaderboard-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "leaderboard", "-d", "leaderboard"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  food-catalog:
+    build:
+      context: .
+      dockerfile: services/food-catalog/Dockerfile
+    environment:
+      PORT: 3000
+      DATABASE_URL: "postgresql://food_catalog:${FOOD_CATALOG_DB_PASSWORD:-food_catalog_local}@food-catalog-db:5432/food_catalog"
+      DB_POOL_MAX: 5
+      USDA_API_KEY: "${USDA_API_KEY:-}"
+    depends_on:
+      food-catalog-db:
+        condition: service_healthy
+
+  food-catalog-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: food_catalog
+      POSTGRES_USER: food_catalog
+      POSTGRES_PASSWORD: "${FOOD_CATALOG_DB_PASSWORD:-food_catalog_local}"
+    volumes:
+      - food-catalog-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "food_catalog", "-d", "food_catalog"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  game-engine:
+    build:
+      context: .
+      dockerfile: services/game-engine/Dockerfile
+    environment:
+      PORT: 3000
+      DATABASE_URL: "postgresql://game_engine:${GAME_ENGINE_DB_PASSWORD:-game_engine_local}@game-engine-db:5432/game_engine"
+      DB_POOL_MAX: 5
+      FOOD_CATALOG_URL: http://food-catalog:3000
+      LEADERBOARD_URL: http://leaderboard:3000
+      DAILY_TIMEZONE: Europe/Ljubljana
+    depends_on:
+      game-engine-db:
+        condition: service_healthy
+      food-catalog:
+        condition: service_healthy
+
+  game-engine-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: game_engine
+      POSTGRES_USER: game_engine
+      POSTGRES_PASSWORD: "${GAME_ENGINE_DB_PASSWORD:-game_engine_local}"
+    volumes:
+      - game-engine-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "game_engine", "-d", "game_engine"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+volumes:
+  account-data:
+  leaderboard-data:
+  food-catalog-data:
+  game-engine-data:
