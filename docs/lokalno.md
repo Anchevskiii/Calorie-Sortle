@@ -9,6 +9,7 @@ V korenu repozitorija z Node.js 22 in npm izvedi `npm ci` in `npm run build`. Na
 | API Gateway | `npm start -w @caloriesort/api-gateway` | [Health](http://localhost:3000/health) · [OpenAPI](http://localhost:3000/openapi.json) |
 | Account | `npm start -w @caloriesort/account` | [Health](http://localhost:3001/health) · [OpenAPI](http://localhost:3001/openapi.json) |
 | Leaderboard | `npm start -w @caloriesort/leaderboard` | [Health](http://localhost:3002/health) · [OpenAPI](http://localhost:3002/openapi.json) |
+| Admin | `npm start -w @caloriesort/admin` | [Health](http://localhost:3005/health) · [OpenAPI](http://localhost:3005/openapi.json) |
 
 Vsak pregled zdravja vrne `status` z vrednostjo `ok` in ime aplikacije. Na poti `/docs` lahko operacijo preizkusiš v Swagger UI. Spremenljivka okolja `PORT` prepiše privzeta vrata posamezne aplikacije. Po spremembi kode ponovi gradnjo in zagon prizadete aplikacije. Frontend ima za zdaj rezerviran paket v workspaceu.
 

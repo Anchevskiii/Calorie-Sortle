@@ -1,0 +1,22 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model AuditLog {
+  id            String   @id @default(uuid())
+  adminId       String   @map("admin_id")
+  action        String
+  targetService String   @map("target_service")
+  targetId      String?  @map("target_id")
+  payload       Json?
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  @@index([createdAt(sort: Desc)])
+  @@index([targetService])
+  @@map("audit_log")
+}
