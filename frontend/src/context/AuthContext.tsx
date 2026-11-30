@@ -1,0 +1,138 @@
+import { User } from '@supabase/supabase-js';
+import { createContext, ReactNode, useCallback, useContext, useEffect, useState } from 'react';
+import { toast } from 'sonner';
+import { setUnauthorizedHandler } from '@/services/apiClient';
+import { isSupabaseConfigured, supabase } from '@/services/supabaseClient';
+import { AuthUser, LoginPayload, RegisterPayload, UserRole } from '@/types/domain';
+
+interface AuthContextValue {
+  user: AuthUser | null;
+  isLoading: boolean;
+  isAuthConfigured: boolean;
+  login: (payload: LoginPayload) => Promise<void>;
+  register: (payload: RegisterPayload) => Promise<void>;
+  logout: () => Promise<void>;
+}
+
+const AuthContext = createContext<AuthContextValue | null>(null);
+
+function mapSupabaseUser(sbUser: User | null): AuthUser | null {
+  if (!sbUser) return null;
+  const role: UserRole = sbUser.app_metadata?.role === 'admin' ? 'admin' : 'player';
+  const username =
+    (sbUser.user_metadata?.username as string | undefined) ??
+    sbUser.email?.split('@')[0] ??
+    'Igralec';
+
+  return {
+    id: sbUser.id,
+    username,
+    email: sbUser.email,
+    role,
+  };
+}
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [user, setUser] = useState<AuthUser | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
+
+  const logout = useCallback(async () => {
+    if (supabase) {
+      await supabase.auth.signOut();
+    }
+    setUser(null);
+  }, []);
+
+  useEffect(() => {
+    setUnauthorizedHandler(() => {
+      void logout();
+    });
+    return () => setUnauthorizedHandler(null);
+  }, [logout]);
+
+  useEffect(() => {
+    if (!supabase) return;
+
+    void supabase.auth.getSession().then(({ data }) => {
+      setUser(mapSupabaseUser(data.session?.user ?? null));
+    });
+
+    const { data: subscription } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUser(mapSupabaseUser(session?.user ?? null));
+    });
+
+    return () => {
+      subscription.subscription.unsubscribe();
+    };
+  }, []);
+
+  const login = useCallback(async (payload: LoginPayload) => {
+    if (!supabase) {
+      toast.error('Supabase Auth še ni konfiguriran.');
+      throw new Error('Supabase Auth not configured');
+    }
+    setIsLoading(true);
+    try {
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email: payload.email,
+        password: payload.password,
+      });
+      if (error) {
+        toast.error(error.message);
+        throw error;
+      }
+      setUser(mapSupabaseUser(data.user));
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  const register = useCallback(async (payload: RegisterPayload) => {
+    if (!supabase) {
+      toast.error('Supabase Auth še ni konfiguriran.');
+      throw new Error('Supabase Auth not configured');
+    }
+    setIsLoading(true);
+    try {
+      const { data, error } = await supabase.auth.signUp({
+        email: payload.email,
+        password: payload.password,
+        options: {
+          data: { username: payload.username },
+        },
+      });
+      if (error) {
+        toast.error(error.message);
+        throw error;
+      }
+      if (data.session) {
+        setUser(mapSupabaseUser(data.user));
+      }
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  return (
+    <AuthContext.Provider
+      value={{
+        user,
+        isLoading,
+        isAuthConfigured: isSupabaseConfigured,
+        login,
+        register,
+        logout,
+      }}
+    >
+      {children}
+    </AuthContext.Provider>
+  );
+}
+
+export function useAuth(): AuthContextValue {
+  const ctx = useContext(AuthContext);
+  if (!ctx) {
+    throw new Error('useAuth must be used inside AuthProvider');
+  }
+  return ctx;
+}
