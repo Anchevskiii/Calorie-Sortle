@@ -130,13 +130,13 @@ Oznake v stolpcu *Dostop*: **javno** (brez prijave), **igralec** (prijavljen upo
 | Metoda | Pot | Opis | Dostop | Kliče |
 |---|---|---|---|---|
 | GET | `/admin/dashboard` | Povzetek: št. uporabnikov, iger, živil | admin | Users, Stats, Food Catalog |
-| POST | `/admin/foods/import` | Sproži uvoz živil iz USDA | admin | Food Catalog |
-| PATCH | `/admin/foods/{id}` | Uredi ali skrij živilo | admin | Food Catalog |
-| GET | `/admin/users` | Seznam uporabnikov | admin | Users |
-| PATCH | `/admin/users/{id}` | Blokada uporabnika / sprememba vloge | admin | Users |
-| DELETE | `/admin/results/{id}` | Odstrani sporen rezultat | admin | Leaderboard & Stats |
-| PUT | `/admin/daily-challenge/{date}` | Nastavi dnevni izziv za izbrani dan | admin | Game Engine |
 | GET | `/admin/audit-log` | Pregled vseh administratorskih akcij | admin | — |
+| POST | `/admin/foods/import` | Sproži uvoz živil iz USDA | admin | Food Catalog |
+| POST | `/admin/foods` | Ročno dodajanje novega živila | admin | Food Catalog |
+| PUT | `/admin/users/{id}/status` | Blokada ali odblokada uporabnika | admin | Users |
+| PUT | `/admin/daily-challenge/{date}` | Nastavi dnevni izziv za izbrani dan | admin | Game Engine |
+| DELETE | `/admin/results/{id}` | Odstrani sporen rezultat | admin | Leaderboard & Stats |
+| DELETE | `/admin/users/{id}` | Izbris uporabniškega računa | admin | Users |
 
 ---
 

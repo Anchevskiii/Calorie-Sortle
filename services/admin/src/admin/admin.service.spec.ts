@@ -23,7 +23,7 @@ function createMockDeps() {
       requests.push(options);
       if (options.method === 'POST' && options.url.endsWith('/foods')) return { id: 99 };
       if (options.url.endsWith('/users')) return { total: 5 };
-      if (options.url.endsWith('/foods')) return [{ id: 1 }, { id: 2 }];
+      if (options.url.endsWith('/foods')) return { items: [{ id: 1 }, { id: 2 }], total: 2 };
       if (options.url.endsWith('/stats/global')) throw new Error('down');
       return { ok: true };
     },
@@ -47,14 +47,13 @@ describe('AdminService', () => {
   it('calls food-catalog and records audit log on createFood', async () => {
     const { service, auditEntries, requests } = createMockDeps();
     await service.createFood('admin-1', {
-      name: 'Apple',
       nameSl: 'Jabolko',
-      category: 'Sadje',
+      categoryKey: 'fruit',
       calories: 52,
-      fiber: 2.4,
-      water: 85.6,
       protein: 0.3,
+      fat: 0.2,
       sugar: 10.4,
+      fiber: 2.4,
     });
 
     assert.equal(requests.length, 1);

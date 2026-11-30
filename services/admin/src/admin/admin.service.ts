@@ -14,13 +14,20 @@ import {
 
 @Injectable()
 export class AdminService {
-  private readonly accountUrl = process.env.ACCOUNT_SERVICE_URL ?? 'http://account:3000';
+  private readonly accountUrl =
+    process.env.ACCOUNT_URL ?? process.env.ACCOUNT_SERVICE_URL ?? 'http://account:3000';
   private readonly foodCatalogUrl =
-    process.env.FOOD_CATALOG_SERVICE_URL ?? 'http://food-catalog:3000';
+    process.env.FOOD_CATALOG_URL ??
+    process.env.FOOD_CATALOG_SERVICE_URL ??
+    'http://food-catalog:3000';
   private readonly gameEngineUrl =
-    process.env.GAME_ENGINE_SERVICE_URL ?? 'http://game-engine:3000';
+    process.env.GAME_ENGINE_URL ??
+    process.env.GAME_ENGINE_SERVICE_URL ??
+    'http://game-engine:3000';
   private readonly leaderboardUrl =
-    process.env.LEADERBOARD_SERVICE_URL ?? 'http://leaderboard:3000';
+    process.env.LEADERBOARD_URL ??
+    process.env.LEADERBOARD_SERVICE_URL ??
+    'http://leaderboard:3000';
 
   constructor(
     private readonly prisma: PrismaService,

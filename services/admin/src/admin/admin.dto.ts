@@ -1,7 +1,9 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
+  ArrayMaxSize,
   ArrayMinSize,
+  ArrayUnique,
   IsArray,
   IsBoolean,
   IsIn,
@@ -9,80 +11,108 @@ import {
   IsNumber,
   IsOptional,
   IsString,
+  IsUrl,
   Max,
   MaxLength,
   Min,
+  MinLength,
   ValidateNested,
 } from 'class-validator';
 
+export const CRITERION_KEYS = ['calories', 'protein', 'fat', 'sugar', 'fiber'] as const;
+
 export class ImportFoodsDto {
-  @ApiPropertyOptional({ example: 'apple', description: 'Search query for USDA FoodData Central' })
-  @IsOptional()
-  @IsString()
-  query?: string;
-
-  @ApiPropertyOptional({ example: 'Foundation', description: 'USDA data type filter' })
-  @IsOptional()
-  @IsString()
-  dataType?: string;
-
-  @ApiPropertyOptional({ example: 25, minimum: 1, maximum: 100 })
-  @IsOptional()
+  @ApiProperty({ example: 169910, description: 'USDA FoodData Central ID' })
   @Type(() => Number)
   @IsInt()
   @Min(1)
-  @Max(100)
-  limit?: number;
+  fdcId!: number;
 
-  @ApiPropertyOptional({ type: [Number], example: [171688, 173944] })
+  @ApiProperty({ example: 'Mango' })
+  @IsString()
+  @MinLength(1)
+  @MaxLength(80)
+  nameSl!: string;
+
+  @ApiProperty({ example: 'fruit' })
+  @IsString()
+  @MinLength(1)
+  @MaxLength(40)
+  categoryKey!: string;
+
+  @ApiPropertyOptional({ example: '🥭', nullable: true })
   @IsOptional()
-  @IsArray()
-  @IsInt({ each: true })
-  fdcIds?: number[];
+  @IsString()
+  @MinLength(1)
+  @MaxLength(16)
+  emoji?: string | null;
 }
 
 export class CreateFoodDto {
-  @ApiProperty({ example: 'Apple, raw' })
+  @ApiProperty({ example: 'Jabolko' })
   @IsString()
-  name!: string;
-
-  @ApiProperty({ example: 'Jabolko, surovo' })
-  @IsString()
+  @MinLength(1)
+  @MaxLength(80)
   nameSl!: string;
 
-  @ApiProperty({ example: 'Sadje' })
+  @ApiProperty({ example: 'fruit' })
   @IsString()
-  category!: string;
+  @MinLength(1)
+  @MaxLength(40)
+  categoryKey!: string;
 
-  @ApiProperty({ example: 52, minimum: 0 })
+  @ApiProperty({ example: 52, minimum: 0, maximum: 1000 })
   @Type(() => Number)
   @IsNumber()
   @Min(0)
+  @Max(1000)
   calories!: number;
 
-  @ApiProperty({ example: 2.4, minimum: 0 })
+  @ApiProperty({ example: 0.3, minimum: 0, maximum: 100 })
   @Type(() => Number)
   @IsNumber()
   @Min(0)
-  fiber!: number;
-
-  @ApiProperty({ example: 85.6, minimum: 0 })
-  @Type(() => Number)
-  @IsNumber()
-  @Min(0)
-  water!: number;
-
-  @ApiProperty({ example: 0.3, minimum: 0 })
-  @Type(() => Number)
-  @IsNumber()
-  @Min(0)
+  @Max(100)
   protein!: number;
 
-  @ApiProperty({ example: 10.4, minimum: 0 })
+  @ApiProperty({ example: 0.2, minimum: 0, maximum: 100 })
   @Type(() => Number)
   @IsNumber()
   @Min(0)
+  @Max(100)
+  fat!: number;
+
+  @ApiProperty({ example: 10.4, minimum: 0, maximum: 100 })
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0)
+  @Max(100)
   sugar!: number;
+
+  @ApiProperty({ example: 2.4, minimum: 0, maximum: 100 })
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0)
+  @Max(100)
+  fiber!: number;
+
+  @ApiPropertyOptional({ example: '🍎', nullable: true })
+  @IsOptional()
+  @IsString()
+  @MinLength(1)
+  @MaxLength(16)
+  emoji?: string | null;
+
+  @ApiPropertyOptional({ nullable: true })
+  @IsOptional()
+  @IsUrl()
+  @MaxLength(500)
+  imageUrl?: string | null;
+
+  @ApiPropertyOptional({ default: true })
+  @IsOptional()
+  @IsBoolean()
+  isActive?: boolean;
 }
 
 export class UpdateUserStatusDto {
@@ -93,26 +123,30 @@ export class UpdateUserStatusDto {
   @ApiPropertyOptional({ example: 'Kršitev pravil lestvice' })
   @IsOptional()
   @IsString()
+  @MaxLength(200)
   reason?: string;
 }
 
 export class DailyChallengeRoundDto {
-  @ApiProperty({ example: 'protein', enum: ['calories', 'fiber', 'water', 'protein', 'sugar'] })
+  @ApiProperty({ example: 'protein', enum: CRITERION_KEYS })
   @IsString()
-  @IsIn(['calories', 'fiber', 'water', 'protein', 'sugar'])
+  @IsIn(CRITERION_KEYS)
   criterion!: string;
 
-  @ApiProperty({ type: [Number], example: [1, 2, 3, 4] })
+  @ApiProperty({ type: [Number], example: [1, 2, 3, 4, 5] })
   @IsArray()
-  @ArrayMinSize(4)
+  @ArrayMinSize(3)
+  @ArrayMaxSize(8)
+  @ArrayUnique()
   @IsInt({ each: true })
   foodIds!: number[];
 }
 
 export class SetDailyChallengeDto {
-  @ApiProperty({ type: [DailyChallengeRoundDto] })
+  @ApiProperty({ type: [DailyChallengeRoundDto], description: 'Exactly 3 rounds' })
   @IsArray()
-  @ArrayMinSize(1)
+  @ArrayMinSize(3)
+  @ArrayMaxSize(3)
   @ValidateNested({ each: true })
   @Type(() => DailyChallengeRoundDto)
   rounds!: DailyChallengeRoundDto[];
