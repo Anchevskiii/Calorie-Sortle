@@ -59,6 +59,34 @@ services:
       timeout: 3s
       retries: 12
 
+  food-catalog:
+    build:
+      context: .
+      dockerfile: services/food-catalog/Dockerfile
+    environment:
+      PORT: 3000
+      DATABASE_URL: "postgresql://food_catalog:${FOOD_CATALOG_DB_PASSWORD:-food_catalog_local}@food-catalog-db:5432/food_catalog"
+      DB_POOL_MAX: 5
+      USDA_API_KEY: "${USDA_API_KEY:-}"
+    depends_on:
+      food-catalog-db:
+        condition: service_healthy
+
+  food-catalog-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: food_catalog
+      POSTGRES_USER: food_catalog
+      POSTGRES_PASSWORD: "${FOOD_CATALOG_DB_PASSWORD:-food_catalog_local}"
+    volumes:
+      - food-catalog-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "food_catalog", "-d", "food_catalog"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
 volumes:
   account-data:
   leaderboard-data:
+  food-catalog-data:
