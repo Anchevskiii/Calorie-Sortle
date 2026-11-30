@@ -1,0 +1,46 @@
+{
+  "name": "@caloriesort/game-engine",
+  "version": "0.1.0",
+  "description": "Game Engine service for CalorieSortle (NestJS)",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "prisma generate && nest build",
+    "start": "node dist/main.js",
+    "dev": "nest start --watch",
+    "typecheck": "prisma generate && tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "db:generate": "prisma generate",
+    "db:migrate": "prisma migrate dev",
+    "db:deploy": "tsx src/migrate/run.ts",
+    "db:seed": "tsx src/seed/run.ts"
+  },
+  "dependencies": {
+    "@nestjs/common": "^12.6.3",
+    "@nestjs/core": "^12.6.3",
+    "@nestjs/platform-express": "^12.6.3",
+    "@nestjs/swagger": "^12.1.3",
+    "@prisma/adapter-pg": "~7.10",
+    "@prisma/client": "~7.10",
+    "class-transformer": "^0.5.1",
+    "class-validator": "^0.15.1",
+    "pg": "^8.23.1",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2"
+  },
+  "devDependencies": {
+    "@nestjs/cli": "^12.0.15",
+    "@nestjs/schematics": "^12.0.17",
+    "@nestjs/testing": "^12.6.3",
+    "@types/express": "^5.0.6",
+    "@types/node": "^22",
+    "@types/pg": "^8.23.1",
+    "@types/supertest": "^7.2.1",
+    "prisma": "~7.10",
+    "supertest": "^7.3.2",
+    "tsx": "^4.23.15",
+    "typescript": "~6.0.3",
+    "vitest": "^4.1.12"
+  }
+}

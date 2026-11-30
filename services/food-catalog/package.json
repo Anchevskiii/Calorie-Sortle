@@ -1,0 +1,38 @@
+{
+  "name": "@caloriesort/food-catalog",
+  "version": "0.1.0",
+  "description": "Food Catalog service for CalorieSortle (Fastify)",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "prisma generate && tsc -p tsconfig.build.json",
+    "start": "node dist/main.js",
+    "dev": "tsx watch src/main.ts",
+    "typecheck": "prisma generate && tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "db:generate": "prisma generate",
+    "db:migrate": "prisma migrate dev",
+    "db:deploy": "tsx src/migrate/run.ts",
+    "db:seed": "prisma db seed",
+    "seed:build": "tsx --env-file=.env scripts/build-seed.ts"
+  },
+  "dependencies": {
+    "@fastify/swagger": "^9.9.5",
+    "@fastify/swagger-ui": "^6.1.5",
+    "@fastify/type-provider-typebox": "^6.3.0",
+    "@prisma/adapter-pg": "~7.10",
+    "@prisma/client": "~7.10",
+    "fastify": "^5.12.8",
+    "pg": "^8.23.1",
+    "typebox": "^1.4.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22",
+    "@types/pg": "^8.23.1",
+    "prisma": "~7.10",
+    "tsx": "^4.23.15",
+    "typescript": "~6.0.3",
+    "vitest": "^4.1.12"
+  }
+}
