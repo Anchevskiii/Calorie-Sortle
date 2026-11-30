@@ -7,29 +7,38 @@ import { Input } from '@/components/reusable/Input';
 import { adminService } from '@/services/adminService';
 import { AdminDashboard, AuditLogEntry, CRITERIA, CriterionKey } from '@/types/domain';
 
+interface RoundDraft {
+  criterion: CriterionKey;
+  foodIdsText: string;
+}
+
 export function AdminPage() {
   const [dashboard, setDashboard] = useState<AdminDashboard | null>(null);
   const [auditLog, setAuditLog] = useState<AuditLogEntry[]>([]);
 
-  const [importQuery, setImportQuery] = useState('apple');
-  const [importLimit, setImportLimit] = useState('25');
+  const [fdcId, setFdcId] = useState('');
+  const [importNameSl, setImportNameSl] = useState('');
+  const [importCategoryKey, setImportCategoryKey] = useState('fruit');
+  const [importEmoji, setImportEmoji] = useState('');
 
-  const [foodName, setFoodName] = useState('');
   const [foodNameSl, setFoodNameSl] = useState('');
-  const [foodCategory, setFoodCategory] = useState('Sadje');
+  const [foodCategoryKey, setFoodCategoryKey] = useState('fruit');
   const [calories, setCalories] = useState('52');
   const [protein, setProtein] = useState('0.3');
-  const [fiber, setFiber] = useState('2.4');
+  const [fat, setFat] = useState('0.2');
   const [sugar, setSugar] = useState('10.4');
-  const [water, setWater] = useState('85.6');
+  const [fiber, setFiber] = useState('2.4');
 
   const [targetUserId, setTargetUserId] = useState('');
   const [banReason, setBanReason] = useState('');
   const [targetResultId, setTargetResultId] = useState('');
 
   const [challengeDate, setChallengeDate] = useState(() => new Date().toISOString().slice(0, 10));
-  const [challengeCriterion, setChallengeCriterion] = useState<CriterionKey>('protein');
-  const [challengeFoodIds, setChallengeFoodIds] = useState('1,2,3,4');
+  const [challengeRounds, setChallengeRounds] = useState<RoundDraft[]>([
+    { criterion: 'calories', foodIdsText: '1,2,3,4' },
+    { criterion: 'protein', foodIdsText: '5,6,7,8' },
+    { criterion: 'sugar', foodIdsText: '9,10,11,12' },
+  ]);
 
   const loadOverview = useCallback(async () => {
     try {
@@ -48,11 +57,19 @@ export function AdminPage() {
     void loadOverview();
   }, [loadOverview]);
 
-  async function handleImportFoods(e: FormEvent) {
+  async function handleImportFood(e: FormEvent) {
     e.preventDefault();
     try {
-      await adminService.importFoods({ query: importQuery, limit: Number(importLimit) });
-      toast.success('Uvoz živil iz USDA je bil sprožen.');
+      await adminService.importFood({
+        fdcId: Number(fdcId),
+        nameSl: importNameSl,
+        categoryKey: importCategoryKey,
+        ...(importEmoji.trim() ? { emoji: importEmoji.trim() } : {}),
+      });
+      toast.success('Živilo iz USDA je bilo uvoženo.');
+      setFdcId('');
+      setImportNameSl('');
+      setImportEmoji('');
       void loadOverview();
     } catch {
       // Handled by apiClient
@@ -63,17 +80,15 @@ export function AdminPage() {
     e.preventDefault();
     try {
       await adminService.createFood({
-        name: foodName,
         nameSl: foodNameSl,
-        category: foodCategory,
+        categoryKey: foodCategoryKey,
         calories: Number(calories),
         protein: Number(protein),
-        fiber: Number(fiber),
+        fat: Number(fat),
         sugar: Number(sugar),
-        water: Number(water),
+        fiber: Number(fiber),
       });
       toast.success('Živilo je bilo dodano.');
-      setFoodName('');
       setFoodNameSl('');
       void loadOverview();
     } catch {
@@ -119,23 +134,30 @@ export function AdminPage() {
 
   async function handleSetDailyChallenge(e: FormEvent) {
     e.preventDefault();
-    const ids = challengeFoodIds
-      .split(',')
-      .map((s) => Number(s.trim()))
-      .filter((n) => Number.isInteger(n) && n > 0);
-    if (ids.length < 4) {
-      toast.error('Vnesite vsaj 4 veljavne ID-je živil, ločene z vejico.');
+    const parsedRounds = challengeRounds.map((round) => ({
+      criterion: round.criterion,
+      foodIds: round.foodIdsText
+        .split(',')
+        .map((s) => Number(s.trim()))
+        .filter((n) => Number.isInteger(n) && n > 0),
+    }));
+
+    if (parsedRounds.some((r) => r.foodIds.length < 3 || r.foodIds.length > 8)) {
+      toast.error('Vsaka od 3 rund mora vsebovati 3 do 8 veljavnih ID-jev živil.');
       return;
     }
+
     try {
-      await adminService.setDailyChallenge(challengeDate, [
-        { criterion: challengeCriterion, foodIds: ids },
-      ]);
+      await adminService.setDailyChallenge(challengeDate, parsedRounds);
       toast.success('Dnevni izziv je bil posodobljen.');
       void loadOverview();
     } catch {
       // Handled by apiClient
     }
+  }
+
+  function updateRoundDraft(index: number, patch: Partial<RoundDraft>) {
+    setChallengeRounds((prev) => prev.map((r, i) => (i === index ? { ...r, ...patch } : r)));
   }
 
   return (
@@ -175,24 +197,40 @@ export function AdminPage() {
       </div>
 
       <div className="grid gap-6 md:grid-cols-2">
-        <Card title="Uvoz živil iz USDA" subtitle="POST /admin/foods/import">
-          <form onSubmit={handleImportFoods} className="space-y-3">
+        <Card title="Uvoz živila iz USDA" subtitle="POST /admin/foods/import">
+          <form onSubmit={handleImportFood} className="space-y-3">
             <Input
-              label="Iskalni niz"
-              value={importQuery}
-              onChange={(e) => setImportQuery(e.target.value)}
-              required
-            />
-            <Input
-              label="Omejitev števila"
+              label="USDA FDC ID"
               type="number"
               min={1}
-              max={100}
-              value={importLimit}
-              onChange={(e) => setImportLimit(e.target.value)}
+              value={fdcId}
+              onChange={(e) => setFdcId(e.target.value)}
+              placeholder="169910"
               required
             />
-            <Button type="submit">Sproži uvoz</Button>
+            <Input
+              label="Slovensko ime"
+              value={importNameSl}
+              onChange={(e) => setImportNameSl(e.target.value)}
+              placeholder="Mango"
+              required
+            />
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Input
+                label="Ključ kategorije"
+                value={importCategoryKey}
+                onChange={(e) => setImportCategoryKey(e.target.value)}
+                placeholder="fruit"
+                required
+              />
+              <Input
+                label="Emoji (neobvezno)"
+                value={importEmoji}
+                onChange={(e) => setImportEmoji(e.target.value)}
+                placeholder="🥭"
+              />
+            </div>
+            <Button type="submit">Uvozi živilo</Button>
           </form>
         </Card>
 
@@ -200,30 +238,26 @@ export function AdminPage() {
           <form onSubmit={handleCreateFood} className="space-y-3">
             <div className="grid gap-3 sm:grid-cols-2">
               <Input
-                label="Angleško ime"
-                value={foodName}
-                onChange={(e) => setFoodName(e.target.value)}
-                required
-              />
-              <Input
                 label="Slovensko ime"
                 value={foodNameSl}
                 onChange={(e) => setFoodNameSl(e.target.value)}
+                placeholder="Jabolko"
+                required
+              />
+              <Input
+                label="Ključ kategorije"
+                value={foodCategoryKey}
+                onChange={(e) => setFoodCategoryKey(e.target.value)}
+                placeholder="fruit"
                 required
               />
             </div>
-            <Input
-              label="Kategorija"
-              value={foodCategory}
-              onChange={(e) => setFoodCategory(e.target.value)}
-              required
-            />
             <div className="grid grid-cols-5 gap-2">
               <Input label="kcal" type="number" step="0.1" value={calories} onChange={(e) => setCalories(e.target.value)} required />
               <Input label="Belj." type="number" step="0.1" value={protein} onChange={(e) => setProtein(e.target.value)} required />
-              <Input label="Vlak." type="number" step="0.1" value={fiber} onChange={(e) => setFiber(e.target.value)} required />
+              <Input label="Mašč." type="number" step="0.1" value={fat} onChange={(e) => setFat(e.target.value)} required />
               <Input label="Slad." type="number" step="0.1" value={sugar} onChange={(e) => setSugar(e.target.value)} required />
-              <Input label="Voda" type="number" step="0.1" value={water} onChange={(e) => setWater(e.target.value)} required />
+              <Input label="Vlak." type="number" step="0.1" value={fiber} onChange={(e) => setFiber(e.target.value)} required />
             </div>
             <Button type="submit">Dodaj živilo</Button>
           </form>
@@ -256,38 +290,44 @@ export function AdminPage() {
           </div>
         </Card>
 
-        <Card title="Dnevni izziv in rezultati" subtitle="PUT /admin/daily-challenge/{date} · DELETE /admin/results/{id}">
+        <Card title="Dnevni izziv (3 runde) in rezultati" subtitle="PUT /admin/daily-challenge/{date} · DELETE /admin/results/{id}">
           <div className="space-y-5">
             <form onSubmit={handleSetDailyChallenge} className="space-y-3">
-              <div className="grid gap-3 sm:grid-cols-2">
-                <Input
-                  label="Datum"
-                  type="date"
-                  value={challengeDate}
-                  onChange={(e) => setChallengeDate(e.target.value)}
-                  required
-                />
-                <label className="block space-y-1.5">
-                  <span className="block text-sm font-medium text-stone-700">Kriterij</span>
-                  <select
-                    value={challengeCriterion}
-                    onChange={(e) => setChallengeCriterion(e.target.value as CriterionKey)}
-                    className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 focus:border-stone-900 focus:outline-none"
-                  >
-                    {CRITERIA.map((c) => (
-                      <option key={c.key} value={c.key}>
-                        {c.label}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              </div>
               <Input
-                label="ID-ji živil (ločeni z vejico)"
-                value={challengeFoodIds}
-                onChange={(e) => setChallengeFoodIds(e.target.value)}
+                label="Datum"
+                type="date"
+                value={challengeDate}
+                onChange={(e) => setChallengeDate(e.target.value)}
                 required
               />
+              {challengeRounds.map((round, idx) => (
+                <div key={idx} className="grid gap-2 sm:grid-cols-2">
+                  <label className="block space-y-1">
+                    <span className="block text-xs font-medium text-stone-600">
+                      Runda {idx + 1} — kriterij
+                    </span>
+                    <select
+                      value={round.criterion}
+                      onChange={(e) =>
+                        updateRoundDraft(idx, { criterion: e.target.value as CriterionKey })
+                      }
+                      className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 focus:border-stone-900 focus:outline-none"
+                    >
+                      {CRITERIA.map((c) => (
+                        <option key={c.key} value={c.key}>
+                          {c.label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <Input
+                    label={`Runda ${idx + 1} — ID-ji živil`}
+                    value={round.foodIdsText}
+                    onChange={(e) => updateRoundDraft(idx, { foodIdsText: e.target.value })}
+                    required
+                  />
+                </div>
+              ))}
               <Button type="submit">Nastavi dnevni izziv</Button>
             </form>
 

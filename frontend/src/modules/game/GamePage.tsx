@@ -22,13 +22,14 @@ import { useAuth } from '@/context/AuthContext';
 import { SortableFoodCard } from '@/modules/game/SortableFoodCard';
 import { gameService } from '@/services/gameService';
 import {
+  AnswerResponse,
   CRITERIA,
   CriterionKey,
   GameFoodItem,
   GameMode,
-  GameSession,
+  GameRound,
+  GameState,
   getCriterionInfo,
-  RoundAnswerResult,
 } from '@/types/domain';
 
 const MODE_OPTIONS: Array<{ value: GameMode; label: string; description: string }> = [
@@ -41,9 +42,10 @@ export function GamePage() {
   const { user } = useAuth();
   const [selectedMode, setSelectedMode] = useState<GameMode>('classic');
   const [selectedCriterion, setSelectedCriterion] = useState<CriterionKey | ''>('');
-  const [session, setSession] = useState<GameSession | null>(null);
+  const [game, setGame] = useState<GameState | null>(null);
+  const [round, setRound] = useState<GameRound | null>(null);
   const [foods, setFoods] = useState<GameFoodItem[]>([]);
-  const [roundResult, setRoundResult] = useState<RoundAnswerResult | null>(null);
+  const [answer, setAnswer] = useState<AnswerResponse | null>(null);
   const [isBusy, setIsBusy] = useState(false);
   const [secondsLeft, setSecondsLeft] = useState<number | null>(null);
 
@@ -53,29 +55,30 @@ export function GamePage() {
   );
 
   useEffect(() => {
-    if (!session?.endsAt || session.status === 'finished') {
+    if (!game?.endsAt || game.status !== 'active') {
       setSecondsLeft(null);
       return;
     }
     const updateTimer = () => {
-      const diff = Math.max(0, Math.ceil((new Date(session.endsAt!).getTime() - Date.now()) / 1000));
+      const diff = Math.max(0, Math.ceil((new Date(game.endsAt!).getTime() - Date.now()) / 1000));
       setSecondsLeft(diff);
     };
     updateTimer();
     const interval = setInterval(updateTimer, 500);
     return () => clearInterval(interval);
-  }, [session?.endsAt, session?.status]);
+  }, [game?.endsAt, game?.status]);
 
   async function handleStartGame() {
     setIsBusy(true);
-    setRoundResult(null);
+    setAnswer(null);
     try {
       const started = await gameService.startGame(
         selectedMode,
-        selectedCriterion ? selectedCriterion : undefined,
+        selectedCriterion ? [selectedCriterion] : undefined,
       );
-      setSession(started);
-      setFoods(started.round?.foods ?? []);
+      setGame(started.game);
+      setRound(started.round);
+      setFoods(started.round.foods);
     } catch {
       // Handled by apiClient toast
     } finally {
@@ -94,26 +97,16 @@ export function GamePage() {
   }
 
   async function handleSubmitOrder() {
-    if (!session?.round) return;
+    if (!game || !round) return;
     setIsBusy(true);
     try {
-      const result = await gameService.submitRound(
-        session.gameId,
-        session.round.number,
+      const response = await gameService.submitRound(
+        game.id,
+        round.number,
         foods.map((f) => f.id),
       );
-      setRoundResult(result);
-      setSession((prev) =>
-        prev
-          ? {
-              ...prev,
-              score: result.totalScore,
-              lives: result.lives,
-              endsAt: result.endsAt,
-              status: result.gameFinished ? 'finished' : 'active',
-            }
-          : null,
-      );
+      setAnswer(response);
+      setGame(response.game);
     } catch {
       // Handled by apiClient toast
     } finally {
@@ -121,20 +114,21 @@ export function GamePage() {
     }
   }
 
-  function handleNextRound() {
-    if (!roundResult?.nextRound) return;
-    const next = roundResult.nextRound;
-    setSession((prev) => (prev ? { ...prev, round: next } : null));
-    setFoods(next.foods);
-    setRoundResult(null);
-  }
+  async function handleNextRound() {
+    if (!game || !answer) return;
+    if (answer.nextRound) {
+      setRound(answer.nextRound);
+      setFoods(answer.nextRound.foods);
+      setAnswer(null);
+      return;
+    }
 
-  async function handleFinishEarly() {
-    if (!session) return;
     setIsBusy(true);
     try {
-      const finished = await gameService.finishGame(session.gameId);
-      setSession(finished);
+      const current = await gameService.getCurrentRound(game.id);
+      setRound(current);
+      setFoods(current.foods);
+      setAnswer(null);
     } catch {
       // Handled by apiClient toast
     } finally {
@@ -142,7 +136,30 @@ export function GamePage() {
     }
   }
 
-  if (!session) {
+  async function handleAbandonGame() {
+    if (!game) return;
+    setIsBusy(true);
+    try {
+      await gameService.abandonGame(game.id);
+      setGame(null);
+      setRound(null);
+      setFoods([]);
+      setAnswer(null);
+    } catch {
+      // Handled by apiClient toast
+    } finally {
+      setIsBusy(false);
+    }
+  }
+
+  function resetToMenu() {
+    setGame(null);
+    setRound(null);
+    setFoods([]);
+    setAnswer(null);
+  }
+
+  if (!game) {
     return (
       <div className="space-y-6">
         <div>
@@ -187,7 +204,7 @@ export function GamePage() {
                   onChange={(e) => setSelectedCriterion(e.target.value as CriterionKey | '')}
                   className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 focus:border-stone-900 focus:outline-none sm:max-w-xs"
                 >
-                  <option value="">Naključen kriterij</option>
+                  <option value="">Vsi kriteriji (naključno)</option>
                   {CRITERIA.map((c) => (
                     <option key={c.key} value={c.key}>
                       {c.label} ({c.unit})
@@ -217,9 +234,9 @@ export function GamePage() {
     );
   }
 
-  const currentRound = session.round;
-  const criterionInfo = getCriterionInfo(currentRound?.criterion ?? 'calories');
-  const valueByFoodId = new Map(roundResult?.values.map((v) => [v.foodId, v.value]) ?? []);
+  const criterionLabel = round?.criterionNameSl ?? getCriterionInfo(round?.criterion ?? 'calories').label;
+  const criterionUnit = round?.unit ?? 'g';
+  const valueByFoodId = new Map(answer?.result.foods.map((f) => [f.id, f.value]) ?? []);
 
   return (
     <div className="space-y-6">
@@ -227,9 +244,9 @@ export function GamePage() {
         <div className="flex items-center gap-6">
           <div>
             <p className="text-xs text-stone-500">Točke</p>
-            <p className="font-mono text-lg font-semibold text-stone-900">{session.score}</p>
+            <p className="font-mono text-lg font-semibold text-stone-900">{game.score}</p>
           </div>
-          {session.lives !== null && (
+          {game.lives !== null && (
             <div>
               <p className="text-xs text-stone-500">Življenja</p>
               <div className="mt-0.5 flex items-center gap-1">
@@ -237,7 +254,7 @@ export function GamePage() {
                   <Heart
                     key={idx}
                     className={`h-4 w-4 ${
-                      idx < (session.lives ?? 0)
+                      idx < (game.lives ?? 0)
                         ? 'fill-stone-900 text-stone-900'
                         : 'text-stone-300'
                     }`}
@@ -257,17 +274,17 @@ export function GamePage() {
           )}
         </div>
 
-        <Button variant="ghost" onClick={handleFinishEarly} disabled={isBusy || session.status === 'finished'}>
-          Zaključi igro
+        <Button variant="ghost" onClick={handleAbandonGame} disabled={isBusy || game.status !== 'active'}>
+          Prekini igro
         </Button>
       </div>
 
-      {session.status === 'finished' && !roundResult?.nextRound ? (
+      {game.status !== 'active' && !answer ? (
         <Card
           title="Igra zaključena"
-          subtitle={`Dosegli ste ${session.score} točk.`}
+          subtitle={`Dosegli ste ${game.score} točk.`}
           action={
-            <Button onClick={() => setSession(null)} variant="secondary">
+            <Button onClick={resetToMenu} variant="secondary">
               Nova igra
             </Button>
           }
@@ -281,10 +298,10 @@ export function GamePage() {
           </p>
         </Card>
       ) : (
-        currentRound && (
+        round && (
           <Card
-            title={`Runda ${currentRound.number}: ${criterionInfo.label}`}
-            subtitle={`Razvrsti od najmanjše do največje vrednosti (${criterionInfo.unit}).`}
+            title={`Runda ${round.number}${round.totalRounds ? ` / ${round.totalRounds}` : ''}: ${criterionLabel}`}
+            subtitle={`Razvrsti od najmanjše do največje vrednosti (${criterionUnit} / 100 g).`}
           >
             <div className="mb-2 flex justify-between text-xs font-medium text-stone-400">
               <span>Najmanj</span>
@@ -303,11 +320,11 @@ export function GamePage() {
                       key={food.id}
                       food={food}
                       index={idx}
-                      disabled={Boolean(roundResult) || isBusy}
+                      disabled={Boolean(answer) || isBusy}
                       revealedValue={valueByFoodId.get(food.id)}
-                      unit={criterionInfo.unit}
+                      unit={criterionUnit}
                       isCorrectPosition={
-                        roundResult ? roundResult.correctOrder[idx] === food.id : undefined
+                        answer ? answer.result.correctOrder[idx] === food.id : undefined
                       }
                     />
                   ))}
@@ -320,17 +337,19 @@ export function GamePage() {
             </div>
 
             <div className="mt-6 flex items-center justify-between gap-4">
-              {roundResult ? (
+              {answer ? (
                 <>
                   <p className="text-sm font-medium text-stone-900">
-                    {roundResult.correct
-                      ? `Pravilno! +${roundResult.pointsEarned} točk.`
-                      : `Napačen vrstni red. +${roundResult.pointsEarned} točk.`}
+                    {answer.result.fullyCorrect
+                      ? `Pravilno! +${answer.result.points} točk.`
+                      : `Pravilnih mest: ${answer.result.correctPositions}. +${answer.result.points} točk.`}
                   </p>
-                  {roundResult.gameFinished ? (
-                    <Button onClick={() => setSession(null)}>Igraj znova</Button>
+                  {game.status !== 'active' ? (
+                    <Button onClick={resetToMenu}>Igraj znova</Button>
                   ) : (
-                    <Button onClick={handleNextRound}>Naslednja runda</Button>
+                    <Button onClick={handleNextRound} isLoading={isBusy}>
+                      Naslednja runda
+                    </Button>
                   )}
                 </>
               ) : (

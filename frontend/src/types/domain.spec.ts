@@ -6,6 +6,7 @@ describe('domain criteria metadata', () => {
   it('defines all five nutritional criteria in Slovenian', () => {
     assert.equal(CRITERIA.length, 5);
     assert.equal(getCriterionInfo('protein').label, 'Beljakovine');
+    assert.equal(getCriterionInfo('fat').label, 'Maščobe');
     assert.equal(getCriterionInfo('calories').unit, 'kcal / 100 g');
   });
 

@@ -1,4 +1,4 @@
-export type CriterionKey = 'calories' | 'fiber' | 'water' | 'protein' | 'sugar';
+export type CriterionKey = 'calories' | 'protein' | 'fat' | 'sugar' | 'fiber';
 
 export interface CriterionInfo {
   key: CriterionKey;
@@ -9,9 +9,9 @@ export interface CriterionInfo {
 export const CRITERIA: CriterionInfo[] = [
   { key: 'calories', label: 'Kalorije', unit: 'kcal / 100 g' },
   { key: 'protein', label: 'Beljakovine', unit: 'g / 100 g' },
-  { key: 'fiber', label: 'Vlaknine', unit: 'g / 100 g' },
+  { key: 'fat', label: 'Maščobe', unit: 'g / 100 g' },
   { key: 'sugar', label: 'Sladkor', unit: 'g / 100 g' },
-  { key: 'water', label: 'Voda', unit: 'g / 100 g' },
+  { key: 'fiber', label: 'Vlaknine', unit: 'g / 100 g' },
 ];
 
 export function getCriterionInfo(key: string): CriterionInfo {
@@ -48,49 +48,73 @@ export interface AuthResponse {
 export interface GameFoodItem {
   id: number;
   nameSl: string;
-  name?: string;
-  category?: string;
+  emoji?: string;
+  imageUrl?: string | null;
 }
 
 export interface GameRound {
   number: number;
   criterion: CriterionKey;
+  criterionNameSl: string;
+  unit: string;
   difficulty: 'easy' | 'medium' | 'hard';
+  totalRounds: number | null;
   foods: GameFoodItem[];
 }
 
-export interface GameSession {
-  gameId: string;
+export interface GameState {
+  id: string;
   mode: GameMode;
+  status: 'active' | 'finished' | 'abandoned';
   score: number;
   lives: number | null;
+  currentRound: number;
+  roundsPlayed: number;
+  criteria: string[];
+  startedAt: string;
   endsAt: string | null;
-  status: 'active' | 'finished';
-  round: GameRound | null;
+  remainingSeconds: number | null;
+  dailyDate: string | null;
+  finishedAt: string | null;
 }
 
-export interface RevealedFoodValue {
-  foodId: number;
+export interface StartGameResponse {
+  game: GameState;
+  round: GameRound;
+}
+
+export interface RevealedFood {
+  id: number;
   nameSl: string;
+  emoji: string;
   value: number;
+  correctPosition: number;
+  submittedPosition: number;
 }
 
-export interface RoundAnswerResult {
-  correct: boolean;
-  pointsEarned: number;
-  totalScore: number;
-  lives: number | null;
-  endsAt: string | null;
-  gameFinished: boolean;
+export interface RoundResult {
+  number: number;
+  criterion: string;
+  difficulty: 'easy' | 'medium' | 'hard';
+  points: number;
+  correctPositions: number;
+  fullyCorrect: boolean;
   correctOrder: number[];
-  values: RevealedFoodValue[];
+  foods: RevealedFood[];
+}
+
+export interface AnswerResponse {
+  result: RoundResult;
+  game: GameState;
   nextRound: GameRound | null;
 }
 
 export interface DailyChallengeStatus {
   date: string;
+  totalRounds: number;
+  criteria: Array<{ key: string; nameSl: string; unit: string }>;
   played: boolean;
-  score?: number;
+  game: { id: string; status: string; score: number } | null;
 }
 
 export interface LeaderboardEntry {
@@ -146,18 +170,19 @@ export interface AuditLogEntry {
 }
 
 export interface ImportFoodsPayload {
-  query?: string;
-  dataType?: string;
-  limit?: number;
+  fdcId: number;
+  nameSl: string;
+  categoryKey: string;
+  emoji?: string;
 }
 
 export interface CreateFoodPayload {
-  name: string;
   nameSl: string;
-  category: string;
+  categoryKey: string;
   calories: number;
-  fiber: number;
-  water: number;
   protein: number;
+  fat: number;
   sugar: number;
+  fiber: number;
+  emoji?: string;
 }

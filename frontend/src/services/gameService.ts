@@ -1,37 +1,45 @@
 import { apiClient } from '@/services/apiClient';
 import {
+  AnswerResponse,
   CriterionKey,
   DailyChallengeStatus,
   GameMode,
-  GameSession,
-  RoundAnswerResult,
+  GameRound,
+  GameState,
+  StartGameResponse,
 } from '@/types/domain';
 
 export const gameService = {
-  async startGame(mode: GameMode, criterion?: CriterionKey): Promise<GameSession> {
-    const { data } = await apiClient.post<GameSession>('/games', {
+  async startGame(mode: GameMode, criteria?: CriterionKey[]): Promise<StartGameResponse> {
+    const { data } = await apiClient.post<StartGameResponse>('/games', {
       mode,
-      ...(criterion ? { criterion } : {}),
+      ...(criteria && criteria.length > 0 ? { criteria } : {}),
     });
     return data;
   },
 
-  async getGame(gameId: string): Promise<GameSession> {
-    const { data } = await apiClient.get<GameSession>(`/games/${encodeURIComponent(gameId)}`);
+  async getGame(gameId: string): Promise<GameState> {
+    const { data } = await apiClient.get<GameState>(`/games/${encodeURIComponent(gameId)}`);
     return data;
   },
 
-  async submitRound(gameId: string, roundNumber: number, order: number[]): Promise<RoundAnswerResult> {
-    const { data } = await apiClient.post<RoundAnswerResult>(
+  async getCurrentRound(gameId: string): Promise<GameRound> {
+    const { data } = await apiClient.get<GameRound>(
+      `/games/${encodeURIComponent(gameId)}/rounds/current`,
+    );
+    return data;
+  },
+
+  async submitRound(gameId: string, roundNumber: number, order: number[]): Promise<AnswerResponse> {
+    const { data } = await apiClient.post<AnswerResponse>(
       `/games/${encodeURIComponent(gameId)}/rounds/${roundNumber}/answer`,
       { order },
     );
     return data;
   },
 
-  async finishGame(gameId: string): Promise<GameSession> {
-    const { data } = await apiClient.post<GameSession>(`/games/${encodeURIComponent(gameId)}/finish`);
-    return data;
+  async abandonGame(gameId: string): Promise<void> {
+    await apiClient.delete(`/games/${encodeURIComponent(gameId)}`);
   },
 
   async getDailyStatus(): Promise<DailyChallengeStatus> {

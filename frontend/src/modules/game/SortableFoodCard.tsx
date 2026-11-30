@@ -51,7 +51,9 @@ export function SortableFoodCard({
           disabled={disabled}
           aria-label={`Premakni ${food.nameSl}`}
           className={`rounded p-1 text-stone-400 ${
-            disabled ? 'cursor-default opacity-40' : 'cursor-grab hover:bg-stone-100 hover:text-stone-700 active:cursor-grabbing'
+            disabled
+              ? 'cursor-default opacity-40'
+              : 'cursor-grab hover:bg-stone-100 hover:text-stone-700 active:cursor-grabbing'
           }`}
           {...attributes}
           {...listeners}
@@ -61,16 +63,16 @@ export function SortableFoodCard({
 
         <span className="w-5 text-xs font-medium text-stone-400">{index + 1}.</span>
 
-        <div>
-          <p className="text-sm font-medium text-stone-900">{food.nameSl}</p>
-          {food.category && <p className="text-xs text-stone-500">{food.category}</p>}
-        </div>
+        {food.emoji && <span className="text-base" aria-hidden="true">{food.emoji}</span>}
+
+        <p className="text-sm font-medium text-stone-900">{food.nameSl}</p>
       </div>
 
       {revealedValue !== undefined && (
         <div className="flex items-center gap-2 text-right">
           <span className="font-mono text-sm font-semibold text-stone-900">
-            {revealedValue} <span className="font-sans text-xs font-normal text-stone-500">{unit}</span>
+            {revealedValue}{' '}
+            <span className="font-sans text-xs font-normal text-stone-500">{unit} / 100 g</span>
           </span>
           {isCorrectPosition === true && <Check className="h-4 w-4 text-emerald-700" />}
           {isCorrectPosition === false && <X className="h-4 w-4 text-red-700" />}

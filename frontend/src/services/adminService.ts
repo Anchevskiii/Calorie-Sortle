@@ -20,7 +20,7 @@ export const adminService = {
     return data;
   },
 
-  async importFoods(payload: ImportFoodsPayload): Promise<unknown> {
+  async importFood(payload: ImportFoodsPayload): Promise<unknown> {
     const { data } = await apiClient.post('/admin/foods/import', payload);
     return data;
   },
