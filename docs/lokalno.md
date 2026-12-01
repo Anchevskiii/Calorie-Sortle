@@ -20,7 +20,7 @@ Account in Leaderboard za samostojni zagon potrebujeta ločeni bazi PostgreSQL. 
 
 V korenu zaženi `docker compose up -d --build` in nato `docker compose ps`. Docker Desktop mora poganjati Linux vsebnike. Compose zažene Gateway in domenske storitve Account, Leaderboard, Food Catalog, Game Engine in Admin. Vsaka domenska storitev ima ločeno bazo PostgreSQL. Na gostitelju so objavljena samo vrata Gatewaya na naslovu 127.0.0.1.
 
-Odpri [Gateway health](http://localhost:3000/health) ali [Swagger UI](http://localhost:3000/docs). Če so vrata zasedena, kopiraj `.env.example` v `.env`, spremeni `GATEWAY_PORT` in ponovno zaženi Compose. Privzeti gesli sta namenjeni lokalnemu razvoju. Za lastni gesli uporabi znake, varne za URL, in ju nastavi pred prvo inicializacijo baz.
+Odpri [Gateway health](http://localhost:3000/health), [Swagger UI](http://localhost:3000/docs) ali [Frontend](http://localhost:5173). Če so vrata zasedena ali uporabljaš Supabase Auth, kopiraj `.env.example` v `.env`, nastavi `SUPABASE_URL` (za preverjanje prijavljenih žetonov na Gatewayu) ter po potrebi spremeni `GATEWAY_PORT` ali `FRONTEND_PORT`. Privzeta gesla so namenjena lokalnemu razvoju. Za lastna gesla uporabi znake, varne za URL, in jih nastavi pred prvo inicializacijo baz.
 
 Gateway v omrežju Compose doseže storitvi na `http://account:3000` in `http://leaderboard:3000`. Povezavi preveriš iz njegovega vsebnika:
 
