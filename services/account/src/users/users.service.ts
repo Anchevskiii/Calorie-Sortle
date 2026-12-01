@@ -86,6 +86,50 @@ export class UsersService {
     return user;
   }
 
+  async syncExternalUser(
+    id: string,
+    input: { username: string; email: string; role?: 'player' | 'admin' },
+  ) {
+    const baseUsername = input.username.trim().slice(0, 30) || 'igralec';
+    const email = input.email.trim().toLowerCase();
+    const role = input.role === 'admin' ? 'admin' : 'player';
+
+    const existing = await this.users.findById(id);
+    if (existing && existing.email === email && existing.role === role) {
+      return toManagedUser(existing);
+    }
+
+    try {
+      const synced = await this.users.upsertExternal({
+        id,
+        username: existing?.username ?? baseUsername,
+        email,
+        role,
+      });
+      return toManagedUser(synced);
+    } catch (error) {
+      if (isUniqueViolation(error)) {
+        try {
+          const suffix = id.slice(0, 6);
+          const fallbackUsername = `${baseUsername.slice(0, 23)}_${suffix}`;
+          const synced = await this.users.upsertExternal({
+            id,
+            username: fallbackUsername,
+            email,
+            role,
+          });
+          return toManagedUser(synced);
+        } catch (retryError) {
+          if (isUniqueViolation(retryError)) {
+            throw new ConflictException('E-poštni naslov je že zaseden.');
+          }
+          throw retryError;
+        }
+      }
+      throw error;
+    }
+  }
+
   list(limit: number, offset: number) {
     return this.users.list(limit, offset).then(({ items, total }) => ({
       items: items.map(toManagedUser),

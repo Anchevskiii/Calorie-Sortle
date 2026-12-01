@@ -9,7 +9,12 @@ services:
       PORT: 3000
       ACCOUNT_URL: http://account:3000
       LEADERBOARD_URL: http://leaderboard:3000
+      FOOD_CATALOG_URL: http://food-catalog:3000
+      GAME_ENGINE_URL: http://game-engine:3000
       ADMIN_URL: http://admin:3000
+      CORS_ORIGIN: "${CORS_ORIGIN:-http://localhost:5173}"
+      SUPABASE_URL: "${SUPABASE_URL:-}"
+      SUPABASE_JWT_SECRET: "${SUPABASE_JWT_SECRET:-}"
   account:
     build:
       context: .
@@ -153,6 +158,10 @@ services:
     build:
       context: .
       dockerfile: frontend/Dockerfile
+      args:
+        VITE_API_BASE_URL: "${VITE_API_BASE_URL:-/api}"
+        VITE_SUPABASE_URL: "${SUPABASE_URL:-}"
+        VITE_SUPABASE_ANON_KEY: "${SUPABASE_ANON_KEY:-}"
     ports:
       - "127.0.0.1:${FRONTEND_PORT:-5173}:8080"
     depends_on:

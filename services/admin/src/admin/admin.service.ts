@@ -96,7 +96,7 @@ export class AdminService {
     const result = await this.client.request({
       method: 'PUT',
       url: `${this.accountUrl}/users/${encodeURIComponent(userId)}/status`,
-      body: dto,
+      body: { isBanned: dto.isBanned },
     });
 
     await this.recordAudit(adminId, 'USER_STATUS_UPDATE', 'account', userId, dto);

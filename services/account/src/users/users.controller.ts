@@ -26,6 +26,7 @@ import { ListUsersResponseDto } from './dto/list-users-response.dto';
 import { ManagedUserResponseDto } from './dto/managed-user-response.dto';
 import { PublicUserResponseDto } from './dto/public-user-response.dto';
 import { SetUserStatusDto } from './dto/set-user-status.dto';
+import { SyncUserDto } from './dto/sync-user.dto';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 import { UsersService } from './users.service';
 
@@ -77,6 +78,25 @@ export class UsersController {
     @Body() dto: UpdateProfileDto,
   ): Promise<ManagedUserResponseDto> {
     return this.users.updateProfile(id, dto);
+  }
+
+  @Put(':id/sync')
+  @ApiOperation({ summary: 'Sinhroniziraj zunanjega uporabnika v bazo računov (interno)' })
+  @ApiParam({ name: 'id', schema: { type: 'string', format: 'uuid' } })
+  @ApiOkResponse({ type: ManagedUserResponseDto })
+  @ApiBadRequestResponse({ description: 'Vhodni podatki ali ID niso veljavni.' })
+  @ApiConflictResponse({ description: 'E-poštni naslov je že zaseden.' })
+  syncExternal(
+    @Param(
+      'id',
+      new ParseUUIDPipe({
+        exceptionFactory: () => new BadRequestException('ID uporabnika ni veljaven UUID.'),
+      }),
+    )
+    id: string,
+    @Body() dto: SyncUserDto,
+  ): Promise<ManagedUserResponseDto> {
+    return this.users.syncExternalUser(id, dto);
   }
 
   @Put(':id/status')

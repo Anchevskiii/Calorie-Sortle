@@ -10,10 +10,11 @@ Oznake v stolpcu *Dostop*: **javno** (brez prijave), **igralec** (prijavljen upo
 
 **Naloga:** edina vstopna točka za Frontend.
 
-- Usmerja zahteve na prave storitve glede na pot.
-- Preveri JWT žeton (podpis in veljavnost) in storitvam posreduje glavi `X-User-Id` in `X-User-Role`.
-- Zavrne zahteve brez ustrezne vloge (npr. `/api/admin/**` samo za admina).
-- Skrbi za CORS in osnovno omejevanje števila zahtev (*rate limiting*).
+- Usmerja zahteve na prave storitve glede na izrecno dovoljene poti (odstrani predpono `/api`).
+- Preveri Supabase JWT žeton (podpis in veljavnost prek JWKS ali `SUPABASE_JWT_SECRET`), sinhronizira uporabnika z `Account` (`PUT /users/{id}/sync`) in storitvam posreduje glavi `X-User-Id`, `X-User-Name` in `X-User-Role`.
+- Neprijavljenim igralcem na `/api/games/**` omogoči igro gosta prek glave `X-Guest-Id` (`X-User-Role: guest`).
+- Zavrne zahteve brez ustrezne vloge (npr. `/api/admin/**` samo za admina, blokirani uporabniki dobijo `403`).
+- Skrbi za CORS (`CORS_ORIGIN`).
 
 | Pot na Gatewayu | Posreduje na |
 |---|---|
@@ -43,7 +44,9 @@ Oznake v stolpcu *Dostop*: **javno** (brez prijave), **igralec** (prijavljen upo
 | DELETE | `/users/me` | Izbris računa | igralec |
 | GET | `/users/{id}` | Javni profil (uporabniško ime) — npr. za prikaz na lestvici | javno |
 | GET | `/users` | Seznam uporabnikov (iskanje, strani) | admin / interno |
-| PATCH | `/users/{id}` | Sprememba vloge ali blokada uporabnika | admin / interno |
+| PUT | `/users/{id}/profile` | Zamenjava profilnih podatkov uporabnika | igralec / interno |
+| PUT | `/users/{id}/sync` | Sinhronizacija zunanjega uporabnika (Supabase) v lokalno bazo | interno (Gateway) |
+| PUT | `/users/{id}/status` | Blokada ali odblokada uporabnika | admin / interno |
 
 ---
 
@@ -87,7 +90,7 @@ Oznake v stolpcu *Dostop*: **javno** (brez prijave), **igralec** (prijavljen upo
 | GET | `/games/{gameId}` | Trenutno stanje igre (točke, življenja, preostali čas) | igralec |
 | GET | `/games/{gameId}/rounds/current` | Trenutna runda: živila in kriterij, **brez vrednosti** | igralec |
 | POST | `/games/{gameId}/rounds/{n}/answer` | Oddaja vrstnega reda `{ order: [foodId, …] }`, vrne pravilen vrstni red, vrednosti, točke in stanje | igralec |
-| POST | `/games/{gameId}/finish` | Predčasni konec igre; rezultat se pošlje Leaderboardu | igralec |
+| DELETE | `/games/{gameId}` | Prekinitev oz. odstranitev nedokončane igre | igralec |
 | GET | `/games/daily` | Podatki o današnjem izzivu in ali ga je igralec že odigral | igralec |
 | PUT | `/games/daily/{date}` | Ročna nastavitev dnevnega izziva za izbrani dan | admin / interno |
 

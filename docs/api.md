@@ -41,7 +41,9 @@ Za dnevni izziv uporabimo datum izziva, ki ga pošlje Game Engine. Pravilo za do
 
 ## Meja Gatewaya
 
-Začnemo z registracijo, javnim profilom in javnimi lestvicami. Gateway posreduje metodo, poizvedbo, telo in status odgovora. Neznana pot vrne 404, nedosegljiva storitev 502 in prekoračen čas čakanja 504. Dovoljene kombinacije metod in poti naštejemo izrecno, da npr. `DELETE /api/users/{id}` ne postane javna operacija. Glavi `X-User-Id` in `X-User-Role` iz brskalnika zavržemo. Prijava, osveževanje žetonov, `/users/me`, osebna statistika in javni vhod za administracijo sledijo v fazi JWT.
+Gateway posreduje metodo, poizvedbo, telo in status odgovora na podlagi izrecnega seznama dovoljenih kombinacij metod in poti. Neznana ali interna pot (npr. `DELETE /api/users/{id}`, `GET /api/foods/sample`) vrne `404`, nedosegljiva storitev `502` in prekoračen čas čakanja `504`.
+
+Glave `X-User-Id`, `X-User-Name` in `X-User-Role` iz brskalnika se vedno zavržejo. Gateway preveri Supabase JWT (`Authorization: Bearer <token>`) prek JWKS (`SUPABASE_URL`) ali `SUPABASE_JWT_SECRET`, ob prvem klicu sinhronizira uporabnika v `Account` (`PUT /users/{id}/sync`, preveri `isBanned`) in storitvam posreduje zaupanja vredne glave. Neprijavljenim igralcem na `/api/games/**` dodeli gostujoče glave (`X-User-Role: guest`, ID iz `X-Guest-Id` ali nov `guest-<uuid>`). Zaščitene poti `/api/admin/**` zahtevajo vlogo `admin`.
 
 ## Matrika operacij za nalogo 2
 

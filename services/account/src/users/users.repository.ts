@@ -60,6 +60,33 @@ export class UsersRepository {
     return { items: users.rows, total: Number(count.rows[0]!.total) };
   }
 
+  async findById(id: string): Promise<UserRecord | null> {
+    const { rows } = await this.database.query<UserRecord>(
+      `SELECT id, username, email, role, created_at, is_banned
+       FROM users WHERE id = $1`,
+      [id],
+    );
+    return rows[0] ?? null;
+  }
+
+  async upsertExternal(user: {
+    id: string;
+    username: string;
+    email: string;
+    role: 'player' | 'admin';
+  }): Promise<UserRecord> {
+    const { rows } = await this.database.query<UserRecord>(
+      `INSERT INTO users (id, username, email, password_hash, role)
+       VALUES ($1, $2, $3, 'supabase-managed', $4)
+       ON CONFLICT (id) DO UPDATE
+         SET email = EXCLUDED.email,
+             role = EXCLUDED.role
+       RETURNING id, username, email, role, created_at, is_banned`,
+      [user.id, user.username, user.email, user.role],
+    );
+    return rows[0]!;
+  }
+
   async updateProfile(
     id: string,
     username: string,

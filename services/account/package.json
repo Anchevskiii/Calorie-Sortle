@@ -2,7 +2,7 @@
   "name": "@caloriesort/account",
   "private": true,
   "scripts": {
-    "build": "tsc -p tsconfig.json",
+    "build": "tsc -p tsconfig.build.json",
     "start": "node dist/main.js",
     "db:deploy": "tsx src/migrate/run.ts",
     "test": "vitest run src"
