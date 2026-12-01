@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/Input';
 import { useAuth } from '@/context/AuthContext';
 
 export function RegisterPage() {
-  const { register, isLoading, isAuthConfigured } = useAuth();
+  const { register, loginWithGoogle, isLoading, isAuthConfigured } = useAuth();
   const navigate = useNavigate();
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
@@ -19,6 +19,14 @@ export function RegisterPage() {
       await register({ username, email, password });
       toast.success('Registracija uspešna.');
       navigate('/');
+    } catch {
+      // Error toast handled in AuthContext
+    }
+  }
+
+  async function handleGoogleLogin() {
+    try {
+      await loginWithGoogle();
     } catch {
       // Error toast handled in AuthContext
     }
@@ -63,6 +71,23 @@ export function RegisterPage() {
             Ustvari račun
           </Button>
         </form>
+
+        <div className="my-4 flex items-center gap-3">
+          <div className="h-px flex-1 bg-stone-200" />
+          <span className="text-xs text-stone-400">ali</span>
+          <div className="h-px flex-1 bg-stone-200" />
+        </div>
+
+        <Button
+          type="button"
+          variant="secondary"
+          disabled={!isAuthConfigured || isLoading}
+          onClick={handleGoogleLogin}
+          className="w-full"
+        >
+          Nadaljuj z Google
+        </Button>
+
         <p className="mt-4 text-center text-sm text-stone-500">
           Že imate račun?{' '}
           <Link to="/login" className="font-medium text-stone-900 underline underline-offset-4">

@@ -11,6 +11,13 @@ RUN npm ci --workspace=@caloriesort/frontend --include-workspace-root
 
 COPY frontend/src frontend/src
 
+ARG VITE_API_BASE_URL=/api
+ARG VITE_SUPABASE_URL=""
+ARG VITE_SUPABASE_ANON_KEY=""
+ENV VITE_API_BASE_URL=$VITE_API_BASE_URL
+ENV VITE_SUPABASE_URL=$VITE_SUPABASE_URL
+ENV VITE_SUPABASE_ANON_KEY=$VITE_SUPABASE_ANON_KEY
+
 RUN npm run build -w @caloriesort/frontend
 
 FROM nginxinc/nginx-unprivileged:1.27-alpine AS runner
