@@ -11,6 +11,7 @@ interface AuthContextValue {
   isLoading: boolean;
   isAuthConfigured: boolean;
   login: (payload: LoginPayload) => Promise<void>;
+  loginWithGoogle: () => Promise<void>;
   register: (payload: RegisterPayload) => Promise<void>;
   logout: () => Promise<void>;
 }
@@ -22,6 +23,8 @@ function mapSupabaseUser(sbUser: User | null): AuthUser | null {
   const role: UserRole = sbUser.app_metadata?.role === 'admin' ? 'admin' : 'player';
   const username =
     (sbUser.user_metadata?.username as string | undefined) ??
+    (sbUser.user_metadata?.full_name as string | undefined) ??
+    (sbUser.user_metadata?.name as string | undefined) ??
     sbUser.email?.split('@')[0] ??
     'Igralec';
 
@@ -88,6 +91,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const loginWithGoogle = useCallback(async () => {
+    if (!supabase) {
+      toast.error('Supabase Auth še ni konfiguriran.');
+      throw new Error('Supabase Auth not configured');
+    }
+    setIsLoading(true);
+    try {
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo: window.location.origin,
+        },
+      });
+      if (error) {
+        toast.error(error.message);
+        throw error;
+      }
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
   const register = useCallback(async (payload: RegisterPayload) => {
     if (!supabase) {
       toast.error('Supabase Auth še ni konfiguriran.');
@@ -121,6 +146,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         isLoading,
         isAuthConfigured: isSupabaseConfigured,
         login,
+        loginWithGoogle,
         register,
         logout,
       }}

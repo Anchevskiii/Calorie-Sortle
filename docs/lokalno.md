@@ -10,8 +10,9 @@ V korenu repozitorija z Node.js 22 in npm izvedi `npm ci`. Posamezno aplikacijo 
 | Account | `npm start -w @caloriesort/account` | [Health](http://localhost:3001/health) · [OpenAPI](http://localhost:3001/openapi.json) |
 | Leaderboard | `npm start -w @caloriesort/leaderboard` | [Health](http://localhost:3002/health) · [OpenAPI](http://localhost:3002/openapi.json) |
 | Admin | `npm start -w @caloriesort/admin` | [Health](http://localhost:3005/health) · [OpenAPI](http://localhost:3005/openapi.json) |
+| Frontend | `npm run dev -w @caloriesort/frontend` | [Aplikacija](http://localhost:5173) |
 
-Vsak pregled zdravja vrne `status` z vrednostjo `ok` in ime aplikacije. Na poti `/docs` lahko operacijo preizkusiš v Swagger UI. Spremenljivka okolja `PORT` prepiše privzeta vrata posamezne aplikacije. Po spremembi kode ponovi gradnjo in zagon prizadete aplikacije. Frontend ima za zdaj rezerviran paket v workspaceu.
+Vsak pregled zdravja vrne `status` z vrednostjo `ok` in ime aplikacije. Na poti `/docs` lahko operacijo preizkusiš v Swagger UI. Spremenljivka okolja `PORT` prepiše privzeta vrata posamezne aplikacije. Po spremembi kode ponovi gradnjo in zagon prizadete aplikacije. Za Frontend kopiraj `frontend/.env.example` v `frontend/.env` in vpiši `VITE_SUPABASE_URL` ter `VITE_SUPABASE_ANON_KEY`.
 
 Account in Leaderboard za samostojni zagon potrebujeta ločeni bazi PostgreSQL. V `services/account/.env` in `services/leaderboard/.env` nastavi `DATABASE_URL` za pripadajočo bazo in po potrebi `DB_POOL_MAX`. Po gradnji v korenu zaženi `npm run db:deploy -w @caloriesort/account` in `npm run db:deploy -w @caloriesort/leaderboard`. Datoteki `.env` sta prezrti v Gitu. Leaderboard izpostavi interni `POST /results` in `DELETE /results/{id}`. Gateway ima zdravstveni pregled.
 

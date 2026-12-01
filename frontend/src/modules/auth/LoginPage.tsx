@@ -6,7 +6,7 @@ import { Input } from '@/components/ui/Input';
 import { useAuth } from '@/context/AuthContext';
 
 export function LoginPage() {
-  const { login, isLoading, isAuthConfigured } = useAuth();
+  const { login, loginWithGoogle, isLoading, isAuthConfigured } = useAuth();
   const navigate = useNavigate();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -16,6 +16,14 @@ export function LoginPage() {
     try {
       await login({ email, password });
       navigate('/');
+    } catch {
+      // Error toast handled in AuthContext
+    }
+  }
+
+  async function handleGoogleLogin() {
+    try {
+      await loginWithGoogle();
     } catch {
       // Error toast handled in AuthContext
     }
@@ -51,6 +59,23 @@ export function LoginPage() {
             Prijava
           </Button>
         </form>
+
+        <div className="my-4 flex items-center gap-3">
+          <div className="h-px flex-1 bg-stone-200" />
+          <span className="text-xs text-stone-400">ali</span>
+          <div className="h-px flex-1 bg-stone-200" />
+        </div>
+
+        <Button
+          type="button"
+          variant="secondary"
+          disabled={!isAuthConfigured || isLoading}
+          onClick={handleGoogleLogin}
+          className="w-full"
+        >
+          Prijava z Google
+        </Button>
+
         <p className="mt-4 text-center text-sm text-stone-500">
           Še nimate računa?{' '}
           <Link to="/register" className="font-medium text-stone-900 underline underline-offset-4">

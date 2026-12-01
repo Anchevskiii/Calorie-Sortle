@@ -17,8 +17,8 @@ export function RegisterPage() {
     event.preventDefault();
     try {
       await register({ username, email, password });
-      toast.success('Registracija uspešna. Preverite e-pošto ali se prijavite.');
-      navigate('/login');
+      toast.success('Registracija uspešna.');
+      navigate('/');
     } catch {
       // Error toast handled in AuthContext
     }
