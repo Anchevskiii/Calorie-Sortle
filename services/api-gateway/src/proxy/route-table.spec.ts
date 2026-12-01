@@ -1,0 +1,31 @@
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+import { matchGatewayRoute } from '../../dist/proxy/route-table.js';
+
+describe('matchGatewayRoute', () => {
+  it('routes public food catalog paths and blocks internal /foods/sample', () => {
+    const foods = matchGatewayRoute('GET', '/api/foods');
+    assert.equal(foods?.service, 'food-catalog');
+    assert.equal(foods?.targetPath, '/foods');
+
+    const sample = matchGatewayRoute('GET', '/api/foods/sample');
+    assert.equal(sample, null);
+  });
+
+  it('blocks internal account deletion from public gateway', () => {
+    const del = matchGatewayRoute('DELETE', '/api/users/123');
+    assert.equal(del, null);
+  });
+
+  it('rewrites /api/users/me for authenticated user', () => {
+    const me = matchGatewayRoute('GET', '/api/users/me', 'user-1');
+    assert.equal(me?.service, 'account');
+    assert.equal(me?.targetPath, '/users/user-1');
+  });
+
+  it('routes admin endpoints with admin access level', () => {
+    const adminDash = matchGatewayRoute('GET', '/api/admin/dashboard');
+    assert.equal(adminDash?.service, 'admin');
+    assert.equal(adminDash?.access, 'admin');
+  });
+});
