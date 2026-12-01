@@ -2,7 +2,7 @@
   "name": "@caloriesort/api-gateway",
   "private": true,
   "scripts": {
-    "build": "tsc -p tsconfig.json",
+    "build": "tsc -p tsconfig.build.json",
     "start": "node dist/main.js",
     "test": "npm run build && node --test src/**/*.spec.ts"
   },

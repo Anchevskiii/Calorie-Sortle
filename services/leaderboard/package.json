@@ -2,7 +2,7 @@
   "name": "@caloriesort/leaderboard",
   "private": true,
   "scripts": {
-    "build": "prisma generate && tsc -p tsconfig.json",
+    "build": "prisma generate && tsc -p tsconfig.build.json",
     "start": "node dist/main.js",
     "db:deploy": "node dist/migrate/run.js",
     "db:seed": "node dist/seed/run.js",
