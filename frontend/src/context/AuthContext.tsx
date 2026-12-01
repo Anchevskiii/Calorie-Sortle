@@ -1,8 +1,9 @@
 import { User } from '@supabase/supabase-js';
-import { createContext, ReactNode, useCallback, useContext, useEffect, useState } from 'react';
+import { createContext, ReactNode, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { AuthUser, LoginPayload, RegisterPayload } from '@/interfaces/auth.interface';
 import { setUnauthorizedHandler } from '@/services/api.client';
+import { authService } from '@/services/auth.service';
 import { isSupabaseConfigured, supabase } from '@/services/supabase.client';
 import { UserRole } from '@/types/auth.type';
 
@@ -39,13 +40,32 @@ function mapSupabaseUser(sbUser: User | null): AuthUser | null {
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const syncedUserIdRef = useRef<string | null>(null);
 
   const logout = useCallback(async () => {
     if (supabase) {
       await supabase.auth.signOut();
     }
+    syncedUserIdRef.current = null;
     setUser(null);
   }, []);
+
+  const syncAccount = useCallback(
+    async (mapped: AuthUser | null) => {
+      if (!mapped) {
+        syncedUserIdRef.current = null;
+        return;
+      }
+      if (syncedUserIdRef.current === mapped.id) return;
+      syncedUserIdRef.current = mapped.id;
+      try {
+        await authService.getMe();
+      } catch {
+        // Banned/401/network toast is handled by apiClient interceptor
+      }
+    },
+    [],
+  );
 
   useEffect(() => {
     setUnauthorizedHandler(() => {
@@ -58,17 +78,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!supabase) return;
 
     void supabase.auth.getSession().then(({ data }) => {
-      setUser(mapSupabaseUser(data.session?.user ?? null));
+      const mapped = mapSupabaseUser(data.session?.user ?? null);
+      setUser(mapped);
+      void syncAccount(mapped);
     });
 
     const { data: subscription } = supabase.auth.onAuthStateChange((_event, session) => {
-      setUser(mapSupabaseUser(session?.user ?? null));
+      const mapped = mapSupabaseUser(session?.user ?? null);
+      setUser(mapped);
+      void syncAccount(mapped);
     });
 
     return () => {
       subscription.subscription.unsubscribe();
     };
-  }, []);
+  }, [syncAccount]);
 
   const login = useCallback(async (payload: LoginPayload) => {
     if (!supabase) {
