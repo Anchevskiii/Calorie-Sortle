@@ -22,7 +22,7 @@ export class JwtVerifierService {
     if (!authHeader) return null;
     const match = /^Bearer\s+(.+)$/i.exec(authHeader.trim());
     if (!match) {
-      throw new UnauthorizedException('Invalid Authorization header format');
+      throw new UnauthorizedException('Neveljavna oblika glave Authorization.');
     }
     return this.verifyToken(match[1]);
   }
@@ -32,7 +32,7 @@ export class JwtVerifierService {
     const jwtSecret = process.env.SUPABASE_JWT_SECRET;
 
     if (!supabaseUrl && !jwtSecret) {
-      throw new UnauthorizedException('JWT verification is not configured on API Gateway');
+      throw new UnauthorizedException('Preverjanje žetonov JWT na Gatewayu ni konfigurirano.');
     }
 
     const jose = await import('jose');
@@ -42,7 +42,9 @@ export class JwtVerifierService {
 
       if (jwtSecret) {
         const key = new TextEncoder().encode(jwtSecret);
-        const verified = await jose.jwtVerify(token, key);
+        const verified = await jose.jwtVerify(token, key, {
+          algorithms: ['HS256'],
+        });
         payload = verified.payload as SupabaseJwtPayload;
       } else {
         if (!this.jwksPromise) {
@@ -57,17 +59,18 @@ export class JwtVerifierService {
       }
 
       if (!payload.sub) {
-        throw new UnauthorizedException('JWT missing subject');
+        throw new UnauthorizedException('Žeton JWT ne vsebuje identifikatorja uporabnika.');
       }
 
       const email = typeof payload.email === 'string' ? payload.email : `${payload.sub}@supabase.local`;
       const meta = payload.user_metadata ?? {};
-      const rawUsername =
+      const rawUsername = (
         (typeof meta.username === 'string' && meta.username) ||
         (typeof meta.full_name === 'string' && meta.full_name) ||
         (typeof meta.name === 'string' && meta.name) ||
         email.split('@')[0] ||
-        'Igralec';
+        'Igralec'
+      ).trim();
 
       const appMeta = payload.app_metadata ?? {};
       const role = appMeta.role === 'admin' ? 'admin' : 'player';
@@ -75,12 +78,12 @@ export class JwtVerifierService {
       return {
         id: payload.sub,
         email,
-        username: rawUsername.slice(0, 30),
+        username: (rawUsername || 'Igralec').slice(0, 30),
         role,
       };
     } catch (error) {
       if (error instanceof UnauthorizedException) throw error;
-      throw new UnauthorizedException('Invalid or expired JWT token');
+      throw new UnauthorizedException('Neveljaven ali potekel žeton JWT.');
     }
   }
 }

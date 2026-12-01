@@ -53,9 +53,9 @@ export class ProxyService {
       });
     } catch (error) {
       if (error instanceof Error && error.name === 'TimeoutError') {
-        throw new GatewayTimeoutException(`Service timed out: ${service}`);
+        throw new GatewayTimeoutException(`Storitev se ni odzvala pravočasno: ${service}`);
       }
-      throw new BadGatewayException(`Service unavailable: ${service}`);
+      throw new BadGatewayException(`Storitev ni dosegljiva: ${service}`);
     }
 
     return {

@@ -1,4 +1,9 @@
-import { ForbiddenException, Injectable } from '@nestjs/common';
+import {
+  BadGatewayException,
+  ForbiddenException,
+  GatewayTimeoutException,
+  Injectable,
+} from '@nestjs/common';
 import { VerifiedUser } from './jwt-verifier.service';
 
 interface CachedSyncState {
@@ -14,19 +19,22 @@ export class UserSyncService {
     '',
   );
   private readonly cacheTtlMs = 60_000;
+  private readonly maxCacheEntries = 1000;
   private readonly cache = new Map<string, CachedSyncState>();
 
   async ensureSynced(user: VerifiedUser): Promise<{ username: string }> {
+    const now = Date.now();
     const cached = this.cache.get(user.id);
-    if (cached && cached.expiresAt > Date.now()) {
+    if (cached && cached.expiresAt > now) {
       if (cached.isBanned) {
-        throw new ForbiddenException('User account is banned');
+        throw new ForbiddenException('Uporabniški račun je blokiran.');
       }
       return { username: cached.username };
     }
 
+    let response: Response;
     try {
-      const response = await fetch(`${this.accountUrl}/users/${encodeURIComponent(user.id)}/sync`, {
+      response = await fetch(`${this.accountUrl}/users/${encodeURIComponent(user.id)}/sync`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify({
@@ -36,28 +44,55 @@ export class UserSyncService {
         }),
         signal: AbortSignal.timeout(3000),
       });
-
-      if (response.ok) {
-        const data = (await response.json()) as { isBanned?: boolean; username?: string };
-        const isBanned = Boolean(data.isBanned);
-        const syncedUsername = data.username ?? user.username;
-        this.cache.set(user.id, {
-          expiresAt: Date.now() + this.cacheTtlMs,
-          isBanned,
-          username: syncedUsername,
-        });
-        if (isBanned) {
-          throw new ForbiddenException('User account is banned');
-        }
-        return { username: syncedUsername };
-      }
     } catch (error) {
-      if (error instanceof ForbiddenException) {
-        throw error;
+      if (cached?.isBanned) {
+        throw new ForbiddenException('Uporabniški račun je blokiran.');
       }
-      // Graceful degradation if account service is temporarily unreachable
+      if (error instanceof Error && error.name === 'TimeoutError') {
+        throw new GatewayTimeoutException('Storitev Account se ni odzvala pravočasno.');
+      }
+      throw new BadGatewayException('Storitev Account trenutno ni dosegljiva.');
     }
 
-    return { username: user.username };
+    if (!response.ok) {
+      if (cached?.isBanned) {
+        throw new ForbiddenException('Uporabniški račun je blokiran.');
+      }
+      throw new BadGatewayException('Sinhronizacija uporabnika s storitvijo Account ni uspela.');
+    }
+
+    const data = (await response.json()) as { isBanned?: boolean; username?: string };
+    const isBanned = Boolean(data.isBanned);
+    const syncedUsername = data.username ?? user.username;
+
+    this.evictExpiredIfNeeded(now);
+    this.cache.set(user.id, {
+      expiresAt: now + this.cacheTtlMs,
+      isBanned,
+      username: syncedUsername,
+    });
+
+    if (isBanned) {
+      throw new ForbiddenException('Uporabniški račun je blokiran.');
+    }
+
+    return { username: syncedUsername };
+  }
+
+  private evictExpiredIfNeeded(now: number): void {
+    if (this.cache.size < this.maxCacheEntries) {
+      return;
+    }
+    for (const [key, entry] of this.cache.entries()) {
+      if (entry.expiresAt <= now) {
+        this.cache.delete(key);
+      }
+    }
+    if (this.cache.size >= this.maxCacheEntries) {
+      const oldestKey = this.cache.keys().next().value;
+      if (oldestKey) {
+        this.cache.delete(oldestKey);
+      }
+    }
   }
 }

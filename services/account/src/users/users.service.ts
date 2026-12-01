@@ -90,34 +90,41 @@ export class UsersService {
     id: string,
     input: { username: string; email: string; role?: 'player' | 'admin' },
   ) {
-    const existing = await this.users.findById(id);
-    if (existing) {
-      return toManagedUser(existing);
-    }
-
     const baseUsername = input.username.trim().slice(0, 30) || 'igralec';
     const email = input.email.trim().toLowerCase();
     const role = input.role === 'admin' ? 'admin' : 'player';
 
+    const existing = await this.users.findById(id);
+    if (existing && existing.email === email && existing.role === role) {
+      return toManagedUser(existing);
+    }
+
     try {
-      const created = await this.users.upsertExternal({
+      const synced = await this.users.upsertExternal({
         id,
-        username: baseUsername,
+        username: existing?.username ?? baseUsername,
         email,
         role,
       });
-      return toManagedUser(created);
+      return toManagedUser(synced);
     } catch (error) {
       if (isUniqueViolation(error)) {
-        const suffix = id.slice(0, 6);
-        const fallbackUsername = `${baseUsername.slice(0, 23)}_${suffix}`;
-        const created = await this.users.upsertExternal({
-          id,
-          username: fallbackUsername,
-          email,
-          role,
-        });
-        return toManagedUser(created);
+        try {
+          const suffix = id.slice(0, 6);
+          const fallbackUsername = `${baseUsername.slice(0, 23)}_${suffix}`;
+          const synced = await this.users.upsertExternal({
+            id,
+            username: fallbackUsername,
+            email,
+            role,
+          });
+          return toManagedUser(synced);
+        } catch (retryError) {
+          if (isUniqueViolation(retryError)) {
+            throw new ConflictException('E-poštni naslov je že zaseden.');
+          }
+          throw retryError;
+        }
       }
       throw error;
     }

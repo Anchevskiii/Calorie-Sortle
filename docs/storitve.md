@@ -44,8 +44,9 @@ Oznake v stolpcu *Dostop*: **javno** (brez prijave), **igralec** (prijavljen upo
 | DELETE | `/users/me` | Izbris računa | igralec |
 | GET | `/users/{id}` | Javni profil (uporabniško ime) — npr. za prikaz na lestvici | javno |
 | GET | `/users` | Seznam uporabnikov (iskanje, strani) | admin / interno |
+| PUT | `/users/{id}/profile` | Zamenjava profilnih podatkov uporabnika | igralec / interno |
 | PUT | `/users/{id}/sync` | Sinhronizacija zunanjega uporabnika (Supabase) v lokalno bazo | interno (Gateway) |
-| PATCH | `/users/{id}` | Sprememba vloge ali blokada uporabnika | admin / interno |
+| PUT | `/users/{id}/status` | Blokada ali odblokada uporabnika | admin / interno |
 
 ---
 
@@ -89,7 +90,7 @@ Oznake v stolpcu *Dostop*: **javno** (brez prijave), **igralec** (prijavljen upo
 | GET | `/games/{gameId}` | Trenutno stanje igre (točke, življenja, preostali čas) | igralec |
 | GET | `/games/{gameId}/rounds/current` | Trenutna runda: živila in kriterij, **brez vrednosti** | igralec |
 | POST | `/games/{gameId}/rounds/{n}/answer` | Oddaja vrstnega reda `{ order: [foodId, …] }`, vrne pravilen vrstni red, vrednosti, točke in stanje | igralec |
-| POST | `/games/{gameId}/finish` | Predčasni konec igre; rezultat se pošlje Leaderboardu | igralec |
+| DELETE | `/games/{gameId}` | Prekinitev oz. odstranitev nedokončane igre | igralec |
 | GET | `/games/daily` | Podatki o današnjem izzivu in ali ga je igralec že odigral | igralec |
 | PUT | `/games/daily/{date}` | Ročna nastavitev dnevnega izziva za izbrani dan | admin / interno |
 

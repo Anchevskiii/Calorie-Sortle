@@ -30,7 +30,7 @@ export class ProxyController {
 
     const matchInitial = matchGatewayRoute(req.method, pathname);
     if (!matchInitial) {
-      throw new NotFoundException(`Route not found: ${req.method} ${pathname}`);
+      throw new NotFoundException(`Pot ni najdena: ${req.method} ${pathname}`);
     }
 
     const user: VerifiedUser | null = await this.jwtVerifier.verifyBearerHeader(
@@ -38,11 +38,19 @@ export class ProxyController {
     );
 
     if ((matchInitial.access === 'player' || matchInitial.access === 'admin') && !user) {
-      throw new UnauthorizedException('Authentication required');
+      throw new UnauthorizedException('Za dostop je potrebna prijava.');
     }
 
     if (matchInitial.access === 'admin' && user?.role !== 'admin') {
-      throw new ForbiddenException('Admin role required');
+      throw new ForbiddenException('Za dostop je potrebna vloga administratorja.');
+    }
+
+    if (
+      matchInitial.ownerUserId &&
+      user?.role !== 'admin' &&
+      user?.id !== matchInitial.ownerUserId
+    ) {
+      throw new ForbiddenException('Dostop do podatkov drugega uporabnika ni dovoljen.');
     }
 
     const match = matchGatewayRoute(req.method, pathname, user?.id) ?? matchInitial;
@@ -67,6 +75,11 @@ export class ProxyController {
       req.body,
       forwardedHeaders,
     );
+
+    if (result.status === 204 || result.status === 205 || result.status === 304) {
+      res.status(result.status).end();
+      return;
+    }
 
     if (result.contentType) {
       res.setHeader('Content-Type', result.contentType);

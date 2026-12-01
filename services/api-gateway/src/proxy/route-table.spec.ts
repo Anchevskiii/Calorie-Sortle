@@ -21,11 +21,23 @@ describe('matchGatewayRoute', () => {
     const me = matchGatewayRoute('GET', '/api/users/me', 'user-1');
     assert.equal(me?.service, 'account');
     assert.equal(me?.targetPath, '/users/user-1');
+
+    const delMe = matchGatewayRoute('DELETE', '/api/users/me', 'user-1');
+    assert.equal(delMe?.service, 'account');
+    assert.equal(delMe?.access, 'player');
+    assert.equal(delMe?.targetPath, '/users/user-1');
   });
 
   it('routes admin endpoints with admin access level', () => {
     const adminDash = matchGatewayRoute('GET', '/api/admin/dashboard');
     assert.equal(adminDash?.service, 'admin');
     assert.equal(adminDash?.access, 'admin');
+  });
+
+  it('extracts ownerUserId for player stats endpoints', () => {
+    const stats = matchGatewayRoute('GET', '/api/stats/users/user-42/history');
+    assert.equal(stats?.service, 'leaderboard');
+    assert.equal(stats?.access, 'player');
+    assert.equal(stats?.ownerUserId, 'user-42');
   });
 });

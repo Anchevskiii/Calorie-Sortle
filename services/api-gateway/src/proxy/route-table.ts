@@ -6,6 +6,7 @@ export interface RouteRule {
   pattern: RegExp;
   service: ServiceKey;
   access: AccessLevel;
+  ownerParamGroup?: number;
   rewrite?: (downstreamPath: string, userId?: string) => string;
 }
 
@@ -13,6 +14,7 @@ export interface RouteMatch {
   service: ServiceKey;
   access: AccessLevel;
   targetPath: string;
+  ownerUserId?: string;
 }
 
 const ROUTE_RULES: RouteRule[] = [
@@ -36,6 +38,13 @@ const ROUTE_RULES: RouteRule[] = [
     service: 'account',
     access: 'player',
     rewrite: (_path, userId) => `/users/${encodeURIComponent(userId ?? '')}/profile`,
+  },
+  {
+    methods: ['DELETE'],
+    pattern: /^\/users\/me$/,
+    service: 'account',
+    access: 'player',
+    rewrite: (_path, userId) => `/users/${encodeURIComponent(userId ?? '')}`,
   },
   {
     methods: ['GET'],
@@ -117,9 +126,10 @@ const ROUTE_RULES: RouteRule[] = [
   },
   {
     methods: ['GET'],
-    pattern: /^\/stats\/users\/[^/]+(\/history)?$/,
+    pattern: /^\/stats\/users\/([^/]+)(\/history)?$/,
     service: 'leaderboard',
     access: 'player',
+    ownerParamGroup: 1,
   },
 
   // Admin Service
@@ -161,11 +171,14 @@ export function matchGatewayRoute(
     if (!rule.methods.includes(normalizedMethod as 'GET' | 'POST' | 'PUT' | 'DELETE')) {
       continue;
     }
-    if (rule.pattern.test(strippedPath)) {
+    const match = rule.pattern.exec(strippedPath);
+    if (match) {
       return {
         service: rule.service,
         access: rule.access,
         targetPath: rule.rewrite ? rule.rewrite(strippedPath, userId) : strippedPath,
+        ownerUserId:
+          rule.ownerParamGroup !== undefined ? decodeURIComponent(match[rule.ownerParamGroup] ?? '') : undefined,
       };
     }
   }

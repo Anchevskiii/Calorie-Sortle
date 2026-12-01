@@ -81,9 +81,11 @@ export class UsersController {
   }
 
   @Put(':id/sync')
-  @ApiOperation({ summary: 'Ensure external auth user exists in account DB (internal)' })
+  @ApiOperation({ summary: 'Sinhroniziraj zunanjega uporabnika v bazo računov (interno)' })
   @ApiParam({ name: 'id', schema: { type: 'string', format: 'uuid' } })
   @ApiOkResponse({ type: ManagedUserResponseDto })
+  @ApiBadRequestResponse({ description: 'Vhodni podatki ali ID niso veljavni.' })
+  @ApiConflictResponse({ description: 'E-poštni naslov je že zaseden.' })
   syncExternal(
     @Param(
       'id',
