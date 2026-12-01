@@ -33,7 +33,9 @@ Primer telesa internega `POST /results` za eno zaključeno igro:
 }
 ```
 
-Game Engine določi točke in v dnevnem načinu doda datum izziva `challengeDate`. Leaderboard shrani posnetek uporabniškega imena ter iz rund izračuna statistiko kriterijev in živil. Prvi zapis vrne 201 in ID rezultata, enaka ponovitev 200 z istim ID, drugačna vsebina za isti `gameId` pa 409. Neveljaven način ali prestavljeno živilo zunaj prikazanih vrne 400. Rezultat in podatke rund shranimo v eni transakciji. Popravki in izbrisi se morajo odraziti tudi v statistiki.
+Game Engine določi točke in v dnevnem načinu doda datum izziva `challengeDate` v obliki `YYYY-MM-DD`. `playedAt` vsebuje datum, čas in časovni odmik. Leaderboard shrani posnetek uporabniškega imena, rezultat in oddane runde v eni transakciji. Prvi zapis vrne `201` in telo `{ "id": "<UUID>" }`. Enaka ponovitev, tudi ob sočasni oddaji, vrne `200` z istim ID-jem. Drugačna vsebina za isti `gameId` vrne `409`. Pri primerjanju časa šteje isti trenutek, vrstni red rund in identifikatorjev živil v seznamih pa je del vsebine. Neveljaven način, manjkajoč ali odvečen datum izziva, napačno razvrščeno živilo zunaj prikazanih ali neskladje med `correct` in seznamom napačno razvrščenih živil vrne `400`. Časovna igra brez oddane runde lahko pošlje prazen seznam `rounds`.
+
+Admin za odstranitev rezultata kliče interni `DELETE /results/{id}` z ID-jem rezultata iz odziva Leaderboarda. Uspešen izbris rezultata in njegovih rund vrne `204`, neveljaven UUID `400`, manjkajoč rezultat pa `404`. Pri izračunu statistike uporabimo shranjene rezultate in runde, da se izbris odrazi v agregatih.
 
 Za dnevni izziv uporabimo datum izziva, ki ga pošlje Game Engine. Pravilo za dodelitev datuma, meje obdobij, enota razvrščanja in izenačenja so [odprte odločitve](odprta-vprasanja.md). Primer rezultata zgoraj prikazuje obliko prenosa. Točke izračuna Game Engine po dogovorjenih pravilih.
 
