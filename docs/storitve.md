@@ -29,7 +29,7 @@ Oznake v stolpcu *Dostop*: **javno** (brez prijave), **igralec** (prijavljen upo
 
 **Razvija:** `[Član 2]` · **Baza:** Users DB
 
-**Kaj počne:** registracija in prijava uporabnikov, izdaja JWT žetonov, upravljanje profila in vlog (igralec / admin).
+**Kaj počne:** upravljanje uporabniških profilov, vlog (igralec / admin), blokad in vabil; v brskalniku se za prijavo in izdajo žetonov JWT uporablja Supabase Auth (`POST /auth/register` služi domenski registraciji oz. sinhronizaciji računa).
 
 **Podatki:** `users (id, username, email, password_hash, role, created_at, is_banned)`
 
@@ -144,7 +144,7 @@ Oznake v stolpcu *Dostop*: **javno** (brez prijave), **igralec** (prijavljen upo
 
 **Razvija:** `[Član 3]`
 
-**Kaj počne:** uporabniški vmesnik v brskalniku. Kliče **samo API Gateway**.
+**Kaj počne:** uporabniški vmesnik v brskalniku (React + TypeScript + TailwindCSS). Prijava in registracija potekata prek **Supabase Auth**, vse ostale zahteve pa gredo prek **API Gatewaya** z glavo `Authorization: Bearer <token>`.
 
 Zasloni:
 

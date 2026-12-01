@@ -149,6 +149,15 @@ services:
       timeout: 3s
       retries: 12
 
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT:-5173}:8080"
+    depends_on:
+      - api-gateway
+
 volumes:
   account-data:
   leaderboard-data:

@@ -2,7 +2,7 @@
 
 CalorieSort je projekt spletne igre pri predmetu Storitveno usmerjene arhitekture. Igralec razvršča jedi in pijače glede na hranilno vrednost na 100 g, na primer od najmanj do najbolj kalorične.
 
-Projekt razvijamo v TypeScriptu v skupnem npm workspaceu. Trenutno lahko lokalno zaženeš tri samostojne aplikacije NestJS in preveriš njihove poti za zdravje in dokumentacijo OpenAPI. Igralni vmesnik in domenske operacije so v načrtu.
+Projekt razvijamo v TypeScriptu v skupnem npm workspaceu. V repozitoriju so vse zaledne storitve (`api-gateway`, `account`, `leaderboard`, `food-catalog`, `game-engine`, `admin`) ter spletni vmesnik (`frontend` v React + TypeScript + TailwindCSS s Supabase Auth).
 
 ## Hiter zagon z Docker Compose
 
@@ -12,7 +12,7 @@ Zaženi Docker Desktop z Linux vsebniki. Za prvi zagon ali po spremembi kode v k
 docker compose up -d --build
 ```
 
-`--build` pred zagonom zgradi slike aplikacij, `-d` pa pusti vsebnike teči v ozadju. Trenutno se zaženejo API Gateway, Account, Leaderboard in dve bazi PostgreSQL. Iz brskalnika je dosegljiv Gateway. [Preveri delovanje](http://localhost:3000/health) · [Odpri Swagger UI](http://localhost:3000/docs)
+`--build` pred zagonom zgradi slike aplikacij, `-d` pa pusti vsebnike teči v ozadju. Zaženejo se API Gateway, vseh 5 domenskih storitev z ločenimi bazami PostgreSQL ter Frontend (`http://localhost:5173`). Iz brskalnika je API dosegljiv prek Gatewaya (`http://localhost:3000`). [Preveri delovanje](http://localhost:3000/health) · [Odpri Swagger UI](http://localhost:3000/docs)
 
 | Ukaz | Kdaj ga uporabiš |
 |---|---|
