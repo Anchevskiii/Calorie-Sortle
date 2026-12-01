@@ -1,13 +1,18 @@
 import 'reflect-metadata';
+import { existsSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { NestFactory } from '@nestjs/core';
-import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { AppModule } from './app.module';
+import { setupApp } from './setup-app';
+
+const envFile = resolve(process.cwd(), '.env');
+if (existsSync(envFile)) {
+  process.loadEnvFile(envFile);
+}
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
-  const config = new DocumentBuilder().setTitle('account').setVersion('1.0').build();
-  const document = SwaggerModule.createDocument(app, config);
-  SwaggerModule.setup('docs', app, document, { jsonDocumentUrl: '/openapi.json' });
+  setupApp(app);
   await app.listen(Number(process.env.PORT ?? 3001));
 }
 

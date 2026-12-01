@@ -13,7 +13,7 @@ Za razporeditev kode, validacijo in OpenAPI uporabi [vodič za NestJS](nestjs-ap
 
 Manjkajoče operacije in odjemalci, ki bi jih uporabljali, so navedeni v [matriki za nalogo 2](#matrika-operacij-za-nalogo-2).
 
-Account uveljavi enoličnost uporabniškega imena in e-pošte, shrani zgoščeno geslo ter za javni profil vrne samo ID in uporabniško ime. Registracija vedno ustvari igralca. Interni `PATCH /users/{id}` iz ciljne zasnove storitev podpira spremembo vloge ali blokado za Admin.
+Account uveljavi neobčutljivo na velikost črk enoličnost uporabniškega imena in e-pošte, shrani geslo kot scrypt zgoščeno vrednost ter za javni profil vrne samo ID in uporabniško ime. Registracija vedno ustvari igralca; neobvezna koda vabila se porabi samo ob uspešni registraciji in jo je mogoče uporabiti enkrat. Interni `POST /invitations` vrne kodo samo ob ustvarjanju, v bazi se hrani le njen SHA-256 povzetek, `DELETE /invitations/{id}` pa prekliče samo še neporabljeno vabilo. Vabila nimajo roka veljavnosti. Uporabniško ime vsebuje 3–30 znakov, geslo pa 8–128 znakov. `GET /users` vrača `items` in `total` ter podpira `limit` (1–100) in `offset`. `PUT /users/{id}/profile` zamenja uporabniško ime in e-pošto. Interni `PUT /users/{id}/status` spremeni blokado; vloga se spremeni samo po dogovorjeni administratorski operaciji.
 
 ## Game Engine → Leaderboard
 
@@ -47,7 +47,7 @@ Za vsako domensko storitev sta navedeni po dve operaciji na zahtevano metodo. Po
 
 | Storitev | GET | POST | PUT | DELETE |
 |---|---|---|---|---|
-| Account | `/users/{id}` za javni profil<br>`/users` za seznam računov | `/auth/register` za registracijo<br>**Predlog** `/invitations` za pripravo vabila igralcu | `/users/{id}/profile` za zamenjavo profila<br>`/users/{id}/status` za nastavitev blokade | `/users/{id}` za izbris računa<br>**Predlog** `/invitations/{id}` za preklic neporabljenega vabila |
+| Account | `/users/{id}` za javni profil<br>`/users` za seznam računov | `/auth/register` za registracijo<br>`/invitations` za pripravo enkratnega vabila | `/users/{id}/profile` za zamenjavo profila<br>`/users/{id}/status` za nastavitev blokade | `/users/{id}` za izbris računa<br>`/invitations/{id}` za preklic neporabljenega vabila |
 | Leaderboard & Stats | `/leaderboard` za lestvico izbranega načina<br>`/leaderboard/daily/{date}` za dnevno lestvico | `/results` za sprejem končane igre<br>**Predlog** `/results/{id}/reports` za prijavo spornega rezultata | **Predlog** `/results/{id}` za popravek rezultata<br>**Predlog** `/results/{id}/visibility` za nastavitev vidnosti na javnih lestvicah | `/results/{id}` za odstranitev rezultata<br>**Predlog** `/results/{id}/reports/{reportId}` za umik napačne prijave |
 | Food Catalog | `/foods` za pregled kataloga<br>`/foods/sample` za izbor živil v rundi | `/foods/import` za uvoz iz USDA<br>**Predlog** `/foods` za ročni vnos živila, ki ga v viru ni | `/foods/{id}` za popravek podatkov živila<br>**Predlog** `/foods/{id}/availability` za nastavitev razpoložljivosti v igri | `/foods/{id}` za izbris živila<br>**Predlog** `/foods/{id}/image` za odstranitev povezave do slike |
 | Game Engine | `/games/{gameId}` za stanje igre<br>`/games/{gameId}/rounds/current` za trenutno rundo | `/games` za začetek igre<br>`/games/{gameId}/rounds/{n}/answer` za oddajo vrstnega reda | `/games/daily/{date}` za nastavitev dnevnega izziva<br>**Predlog** `/games/{gameId}/rounds/{n}/draft-order` za shranjevanje vrstnega reda pred oddajo | **Predlog** `/games/{gameId}` za odstranitev opuščene igre brez rezultata<br>**Predlog** `/games/daily/{date}` za umik izziva, ki ga še nihče ni začel |
@@ -55,7 +55,7 @@ Za vsako domensko storitev sta navedeni po dve operaciji na zahtevano metodo. Po
 
 ### Dogovori med lastniki
 
-- **Account, Admin in Frontend.** Potrdijo, ali potrebujejo vabila za zaprto preizkušanje. Admin bi klical ustvarjanje in preklic vabil, Frontend pa bi pri registraciji posredoval kodo, če se skupina odloči za uporabo vabil. Potrdijo tudi, kdo sme ustvariti vabilo in kdaj se porabi.
+- **Account, Admin in Frontend.** Poti za pripravo in preklic vabil so potrjene. Registracija je odprta, koda je neobvezna, enkratna in brez roka veljavnosti; porabi se samo ob uspešni registraciji. Vabila ustvarja in prekliče Admin prek internega Account API-ja.
 - **Leaderboard, Admin in Frontend.** Admin bi klical interne operacije za prijavo, umik prijave, popravek in vidnost rezultata. Lastniki določijo, ali se skriti rezultat upošteva v osebni in globalni statistiki ter kaj se po skrivanju prikaže na javnih pogledih v Frontendu.
 - **Food Catalog, Admin in Game Engine.** Admin bi klical ročni vnos, nastavitev razpoložljivosti in odstranitev slike. Ročni vnos mora vsebovati vseh pet hranilnih vrednosti na 100 g. Lastniki potrdijo razmerje med novo nastavitvijo razpoložljivosti in obstoječim predlogom `PATCH /foods/{id}` ter obravnavo živil v že ustvarjenih rundah.
 - **Game Engine, Frontend in Admin.** Frontend bi shranjeval osnutek za obnovitev runde. Osnutek ne spremeni točk, življenj ali strežniškega roka in ne razkrije pravilnega vrstnega reda. Lastniki določijo, kdaj se igra šteje za opuščeno. Predlagani izbris igre velja le za klasični in časovni način brez rezultata. Admin bi klical umik dnevnega izziva pred prvim začetim poskusom.

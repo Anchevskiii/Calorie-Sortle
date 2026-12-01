@@ -13,6 +13,8 @@ V korenu repozitorija z Node.js 22 in npm izvedi `npm ci` in `npm run build`. Na
 
 Vsak pregled zdravja vrne `status` z vrednostjo `ok` in ime aplikacije. Na poti `/docs` lahko operacijo preizkusiš v Swagger UI. Spremenljivka okolja `PORT` prepiše privzeta vrata posamezne aplikacije. Po spremembi kode ponovi gradnjo in zagon prizadete aplikacije. Frontend ima za zdaj rezerviran paket v workspaceu.
 
+Account za samostojni zagon potrebuje PostgreSQL. V `services/account/.env` nastavi `DATABASE_URL` in po potrebi `DB_POOL_MAX`, nato v korenu zaženi `npm run db:deploy -w @caloriesort/account` in `npm start -w @caloriesort/account`. Datoteka `.env` je prezrta v Gitu. Gateway in Leaderboard za zdaj še nimata domenskih poti.
+
 ## Zagon z Docker Compose
 
 V korenu zaženi `docker compose up -d --build` in nato `docker compose ps`. Docker Desktop mora poganjati Linux vsebnike. Compose zažene Gateway, Account, Leaderboard in dve bazi PostgreSQL. Na gostitelju so objavljena samo vrata Gatewaya na naslovu 127.0.0.1.
@@ -27,9 +29,9 @@ docker compose exec api-gateway node -e "Promise.all([process.env.ACCOUNT_URL, p
 
 Account dobi povezavo do `account-db:5432/account`, Leaderboard pa do `leaderboard-db:5432/leaderboard`. Vsaka baza hrani podatke na svojem poimenovanem nosilcu. Okolje ustaviš z `docker compose down`, ki ohrani oba nosilca.
 
-## Načrt za migracije in seeder
+## Migracije in seeder
 
-Ko dodamo modele Prisma, bo vsaka domenska aplikacija pred zagonom HTTP izvedla `prisma migrate deploy` in svoj seeder. Trenutno aplikaciji ponujata pregled zdravja in OpenAPI.
+Vsaka domenska aplikacija izvaja migracije izključno nad svojo bazo. Account ob zagonu vsebnika uporabi svoj SQL migracijski zaganjalnik; lokalno ga zaženeš z `npm run db:deploy -w @caloriesort/account`. Leaderboard in seeder še sledita načrtu v [načrtu po commitih](nacrt.md).
 
 Vsaka storitev hrani svojo shemo Prisma in migracije SQL. ID igralca pri rezultatu je referenca med storitvama brez tujega ključa čez bazi. Vhod validiramo pred poizvedbo. Pri ročnih poizvedbah uporabimo vezane parametre, stolpce za razvrščanje pa izberemo iz vnaprej določenega seznama.
 
