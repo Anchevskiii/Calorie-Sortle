@@ -9,6 +9,7 @@ services:
       PORT: 3000
       ACCOUNT_URL: http://account:3000
       LEADERBOARD_URL: http://leaderboard:3000
+      ADMIN_URL: http://admin:3000
   account:
     build:
       context: .
@@ -40,7 +41,9 @@ services:
       dockerfile: services/leaderboard/Dockerfile
     environment:
       PORT: 3000
-      DATABASE_URL: "postgresql://leaderboard:${LEADERBOARD_DB_PASSWORD:-leaderboard_local}@leaderboard-db:5432/leaderboard?connection_limit=5"
+      DATABASE_URL: "postgresql://leaderboard:${LEADERBOARD_DB_PASSWORD:-leaderboard_local}@leaderboard-db:5432/leaderboard"
+      DB_POOL_MAX: 5
+      LEADERBOARD_SEED: "${LEADERBOARD_SEED:-true}"
     depends_on:
       leaderboard-db:
         condition: service_healthy
@@ -117,8 +120,47 @@ services:
       timeout: 3s
       retries: 12
 
+  admin:
+    build:
+      context: .
+      dockerfile: services/admin/Dockerfile
+    environment:
+      PORT: 3000
+      DATABASE_URL: "postgresql://admin:${ADMIN_DB_PASSWORD:-admin_local}@admin-db:5432/admin?schema=public&connection_limit=5"
+      ACCOUNT_URL: http://account:3000
+      FOOD_CATALOG_URL: http://food-catalog:3000
+      GAME_ENGINE_URL: http://game-engine:3000
+      LEADERBOARD_URL: http://leaderboard:3000
+    depends_on:
+      admin-db:
+        condition: service_healthy
+
+  admin-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: admin
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: "${ADMIN_DB_PASSWORD:-admin_local}"
+    volumes:
+      - admin-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "admin", "-d", "admin"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT:-5173}:8080"
+    depends_on:
+      - api-gateway
+
 volumes:
   account-data:
   leaderboard-data:
   food-catalog-data:
   game-engine-data:
+  admin-data:

@@ -213,18 +213,18 @@ export function GamePage() {
             </div>
           )}
 
-          <div className="mt-6 flex items-center gap-4">
-            {user ? (
-              <Button onClick={handleStartGame} isLoading={isBusy}>
-                Začni igro
-              </Button>
-            ) : (
-              <Link
-                to="/login"
-                className="inline-flex items-center rounded-lg bg-stone-900 px-4 py-2 text-sm font-medium text-stone-50 hover:bg-stone-800"
-              >
-                Prijavi se za igranje
-              </Link>
+          <div className="mt-6 flex flex-wrap items-center gap-4">
+            <Button onClick={handleStartGame} isLoading={isBusy}>
+              Začni igro
+            </Button>
+            {!user && (
+              <p className="text-xs text-stone-500">
+                Igrate kot gost.{' '}
+                <Link to="/login" className="font-medium text-stone-900 underline underline-offset-4">
+                  Prijavite se
+                </Link>{' '}
+                za shranjevanje rezultatov in profil.
+              </p>
             )}
           </div>
         </Card>
