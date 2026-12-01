@@ -74,4 +74,16 @@ describe('AdminService', () => {
     assert.equal(auditEntries[0].targetService, 'account');
     assert.equal(auditEntries[0].targetId, 'user-42');
   });
+
+  it('forwards only isBanned to account while keeping reason in audit log', async () => {
+    const { service, auditEntries, requests } = createMockDeps();
+    await service.updateUserStatus('admin-1', 'user-42', {
+      isBanned: true,
+      reason: 'Spam',
+    });
+
+    assert.equal(requests[0].method, 'PUT');
+    assert.deepEqual(requests[0].body, { isBanned: true });
+    assert.deepEqual(auditEntries[0].payload, { isBanned: true, reason: 'Spam' });
+  });
 });
