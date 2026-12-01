@@ -41,7 +41,9 @@ services:
       dockerfile: services/leaderboard/Dockerfile
     environment:
       PORT: 3000
-      DATABASE_URL: "postgresql://leaderboard:${LEADERBOARD_DB_PASSWORD:-leaderboard_local}@leaderboard-db:5432/leaderboard?connection_limit=5"
+      DATABASE_URL: "postgresql://leaderboard:${LEADERBOARD_DB_PASSWORD:-leaderboard_local}@leaderboard-db:5432/leaderboard"
+      DB_POOL_MAX: 5
+      LEADERBOARD_SEED: "${LEADERBOARD_SEED:-true}"
     depends_on:
       leaderboard-db:
         condition: service_healthy

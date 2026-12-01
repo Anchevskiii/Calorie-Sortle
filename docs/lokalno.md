@@ -2,7 +2,7 @@
 
 ## Zagon prvega koraka brez Dockerja
 
-V korenu repozitorija z Node.js 22 in npm izvedi `npm ci` in `npm run build`. Nato odpri tri terminale v korenu in v vsakem zaženi eno aplikacijo.
+V korenu repozitorija z Node.js 22 in npm izvedi `npm ci`. Posamezno aplikacijo zgradi z `npm run build -w @caloriesort/<ime>` in jo zaženi v svojem terminalu.
 
 | Aplikacija | Ukaz | Preizkus v brskalniku |
 |---|---|---|
@@ -13,9 +13,11 @@ V korenu repozitorija z Node.js 22 in npm izvedi `npm ci` in `npm run build`. Na
 
 Vsak pregled zdravja vrne `status` z vrednostjo `ok` in ime aplikacije. Na poti `/docs` lahko operacijo preizkusiš v Swagger UI. Spremenljivka okolja `PORT` prepiše privzeta vrata posamezne aplikacije. Po spremembi kode ponovi gradnjo in zagon prizadete aplikacije. Frontend ima za zdaj rezerviran paket v workspaceu.
 
+Account in Leaderboard za samostojni zagon potrebujeta ločeni bazi PostgreSQL. V `services/account/.env` in `services/leaderboard/.env` nastavi `DATABASE_URL` za pripadajočo bazo in po potrebi `DB_POOL_MAX`. Po gradnji v korenu zaženi `npm run db:deploy -w @caloriesort/account` in `npm run db:deploy -w @caloriesort/leaderboard`. Datoteki `.env` sta prezrti v Gitu. Leaderboard izpostavi interni `POST /results` in `DELETE /results/{id}`. Gateway ima zdravstveni pregled.
+
 ## Zagon z Docker Compose
 
-V korenu zaženi `docker compose up -d --build` in nato `docker compose ps`. Docker Desktop mora poganjati Linux vsebnike. Compose zažene Gateway, Account, Leaderboard in dve bazi PostgreSQL. Na gostitelju so objavljena samo vrata Gatewaya na naslovu 127.0.0.1.
+V korenu zaženi `docker compose up -d --build` in nato `docker compose ps`. Docker Desktop mora poganjati Linux vsebnike. Compose zažene Gateway in domenske storitve Account, Leaderboard, Food Catalog, Game Engine in Admin. Vsaka domenska storitev ima ločeno bazo PostgreSQL. Na gostitelju so objavljena samo vrata Gatewaya na naslovu 127.0.0.1.
 
 Odpri [Gateway health](http://localhost:3000/health) ali [Swagger UI](http://localhost:3000/docs). Če so vrata zasedena, kopiraj `.env.example` v `.env`, spremeni `GATEWAY_PORT` in ponovno zaženi Compose. Privzeti gesli sta namenjeni lokalnemu razvoju. Za lastni gesli uporabi znake, varne za URL, in ju nastavi pred prvo inicializacijo baz.
 
@@ -25,14 +27,16 @@ Gateway v omrežju Compose doseže storitvi na `http://account:3000` in `http://
 docker compose exec api-gateway node -e "Promise.all([process.env.ACCOUNT_URL, process.env.LEADERBOARD_URL].map(async url => console.log(await (await fetch(url + '/health')).json())))"
 ```
 
-Account dobi povezavo do `account-db:5432/account`, Leaderboard pa do `leaderboard-db:5432/leaderboard`. Vsaka baza hrani podatke na svojem poimenovanem nosilcu. Okolje ustaviš z `docker compose down`, ki ohrani oba nosilca.
+Account dobi povezavo do `account-db:5432/account`, Leaderboard pa do `leaderboard-db:5432/leaderboard`. Vsaka baza hrani podatke na svojem poimenovanem nosilcu. Okolje ustaviš z `docker compose down`, ki ohrani nosilce.
 
-## Načrt za migracije in seeder
+## Migracije in seeder
 
-Ko dodamo modele Prisma, bo vsaka domenska aplikacija pred zagonom HTTP izvedla `prisma migrate deploy` in svoj seeder. Trenutno aplikaciji ponujata pregled zdravja in OpenAPI.
+Vsaka domenska aplikacija izvaja migracije izključno nad svojo bazo. Account ob zagonu vsebnika uporabi svoj SQL migracijski zaganjalnik. Leaderboard ob zagonu vsebnika izvede migracije Prisma in v lokalnem Compose naloži vzorčne rezultate. Seed izklopiš z `LEADERBOARD_SEED=false` v korenski `.env`. Po lokalni gradnji in migraciji ga lahko izvedeš z `npm run db:seed -w @caloriesort/leaderboard`.
 
 Vsaka storitev hrani svojo shemo Prisma in migracije SQL. ID igralca pri rezultatu je referenca med storitvama brez tujega ključa čez bazi. Vhod validiramo pred poizvedbo. Pri ročnih poizvedbah uporabimo vezane parametre, stolpce za razvrščanje pa izberemo iz vnaprej določenega seznama.
 
-Account pripravi igralca `ana` in `bor` ter lokalnega administratorja. Vsak ima stabilen testni UUID. Leaderboard pripravi isti referenci igralcev, dve klasični igri (Ana 20 točk, Bor 10) in primer dnevnega izziva s stalnim datumom. Ključi iger in čas zaključka so stalni, zato je rezultat preverljiv tudi pozneje.
+Leaderboard pripravi dve klasični igri (Ana 20 točk, Bor 10) in rezultat dnevnega izziva z datumom 29. 11. 2026. Posnetka imen `ana` in `bor` imata stalna testna UUID-ja s končnicama `0001` in `0002`. Vzorčni računi v Accountu so načrtovani. Seed ne potrebuje povezave do Accounta ali drugih storitev.
+
+Z `npm run test -w @caloriesort/leaderboard` preveriš validacijo in OpenAPI. Za preizkus vpisa, ponovitev in izbrisa dodaj `DATABASE_URL_TEST` z naslovom ločene baze PostgreSQL, na kateri so izvedene migracije Leaderboarda.
 
 Seed teče v transakciji lastne baze. Začetni nabor vstavimo s stalnimi ključi. Poznejše dodatke ali popravke vzorčnih podatkov vodimo kot različice seeda. Popravek spremeni samo prepoznan vzorčni zapis, če ima polje še prejšnjo vzorčno vrednost. Tako ohranimo ročne spremembe, nove igralce in odigrane igre. Dva zaporedna zagona iste različice morata dati enako število zapisov. Ločeno preverimo nadgradnjo starega nabora z ročno spremenjenim vzorcem. Seeder deluje brez USDA in drugih storitev.
