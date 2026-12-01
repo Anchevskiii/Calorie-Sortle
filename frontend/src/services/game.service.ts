@@ -1,13 +1,12 @@
-import { apiClient } from '@/services/apiClient';
 import {
   AnswerResponse,
-  CriterionKey,
   DailyChallengeStatus,
-  GameMode,
   GameRound,
   GameState,
   StartGameResponse,
-} from '@/types/domain';
+} from '@/interfaces/game.interface';
+import { apiClient } from '@/services/api.client';
+import { CriterionKey, GameMode } from '@/types/game.type';
 
 export const gameService = {
   async startGame(mode: GameMode, criteria?: CriterionKey[]): Promise<StartGameResponse> {

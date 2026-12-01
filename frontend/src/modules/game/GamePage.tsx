@@ -16,21 +16,19 @@ import {
 import { Heart, Timer } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Button } from '@/components/reusable/Button';
-import { Card } from '@/components/reusable/Card';
+import { Button } from '@/components/ui/Button';
+import { Card } from '@/components/ui/Card';
 import { useAuth } from '@/context/AuthContext';
-import { SortableFoodCard } from '@/modules/game/SortableFoodCard';
-import { gameService } from '@/services/gameService';
 import {
   AnswerResponse,
-  CRITERIA,
-  CriterionKey,
   GameFoodItem,
-  GameMode,
   GameRound,
   GameState,
-  getCriterionInfo,
-} from '@/types/domain';
+} from '@/interfaces/game.interface';
+import { SortableFoodCard } from '@/modules/game/SortableFoodCard';
+import { gameService } from '@/services/game.service';
+import { CriterionKey, GameMode } from '@/types/game.type';
+import { CRITERIA, getCriterionInfo } from '@/utils/criteria';
 
 const MODE_OPTIONS: Array<{ value: GameMode; label: string; description: string }> = [
   { value: 'classic', label: 'Klasični', description: '3 življenja, stopnjevanje težavnosti.' },

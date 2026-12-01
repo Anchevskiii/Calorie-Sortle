@@ -1,5 +1,5 @@
-import { apiClient } from '@/services/apiClient';
-import { AuthUser } from '@/types/domain';
+import { AuthUser } from '@/interfaces/auth.interface';
+import { apiClient } from '@/services/api.client';
 
 export const authService = {
   async getMe(): Promise<AuthUser> {

@@ -1,11 +1,11 @@
-import { apiClient } from '@/services/apiClient';
 import {
   GameHistoryEntry,
-  GameMode,
   LeaderboardEntry,
-  LeaderboardPeriod,
   PlayerStats,
-} from '@/types/domain';
+} from '@/interfaces/leaderboard.interface';
+import { apiClient } from '@/services/api.client';
+import { GameMode } from '@/types/game.type';
+import { LeaderboardPeriod } from '@/types/leaderboard.type';
 
 export const leaderboardService = {
   async getLeaderboard(

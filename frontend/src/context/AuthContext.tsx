@@ -1,9 +1,10 @@
 import { User } from '@supabase/supabase-js';
 import { createContext, ReactNode, useCallback, useContext, useEffect, useState } from 'react';
 import { toast } from 'sonner';
-import { setUnauthorizedHandler } from '@/services/apiClient';
-import { isSupabaseConfigured, supabase } from '@/services/supabaseClient';
-import { AuthUser, LoginPayload, RegisterPayload, UserRole } from '@/types/domain';
+import { AuthUser, LoginPayload, RegisterPayload } from '@/interfaces/auth.interface';
+import { setUnauthorizedHandler } from '@/services/api.client';
+import { isSupabaseConfigured, supabase } from '@/services/supabase.client';
+import { UserRole } from '@/types/auth.type';
 
 interface AuthContextValue {
   user: AuthUser | null;

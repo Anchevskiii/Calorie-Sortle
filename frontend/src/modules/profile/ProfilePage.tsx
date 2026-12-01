@@ -1,15 +1,11 @@
 import { useEffect, useState } from 'react';
-import { Card } from '@/components/reusable/Card';
-import { EmptyState } from '@/components/reusable/EmptyState';
+import { Card } from '@/components/ui/Card';
+import { EmptyState } from '@/components/ui/EmptyState';
 import { useAuth } from '@/context/AuthContext';
-import { leaderboardService } from '@/services/leaderboardService';
-import { GameHistoryEntry, getCriterionInfo, PlayerStats } from '@/types/domain';
-
-const MODE_LABELS: Record<string, string> = {
-  classic: 'Klasični',
-  daily: 'Dnevni izziv',
-  timed: 'Na čas',
-};
+import { GameHistoryEntry, PlayerStats } from '@/interfaces/leaderboard.interface';
+import { leaderboardService } from '@/services/leaderboard.service';
+import { getCriterionInfo } from '@/utils/criteria';
+import { formatDateSl, GAME_MODE_LABELS } from '@/utils/format';
 
 export function ProfilePage() {
   const { user } = useAuth();
@@ -129,7 +125,7 @@ export function ProfilePage() {
                     {history.map((game) => (
                       <tr key={game.gameId}>
                         <td className="py-2.5 pr-4 font-medium text-stone-900">
-                          {MODE_LABELS[game.mode] ?? game.mode}
+                          {GAME_MODE_LABELS[game.mode] ?? game.mode}
                         </td>
                         <td className="py-2.5 pr-4 text-right font-mono font-semibold text-stone-900">
                           {game.score}
@@ -138,7 +134,7 @@ export function ProfilePage() {
                           {game.roundsCorrect}/{game.roundsPlayed}
                         </td>
                         <td className="py-2.5 text-right text-stone-500">
-                          {new Date(game.playedAt).toLocaleDateString('sl-SI')}
+                          {formatDateSl(game.playedAt)}
                         </td>
                       </tr>
                     ))}

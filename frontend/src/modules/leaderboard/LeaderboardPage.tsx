@@ -1,8 +1,11 @@
 import { useEffect, useState } from 'react';
-import { Card } from '@/components/reusable/Card';
-import { EmptyState } from '@/components/reusable/EmptyState';
-import { leaderboardService } from '@/services/leaderboardService';
-import { GameMode, LeaderboardEntry, LeaderboardPeriod } from '@/types/domain';
+import { Card } from '@/components/ui/Card';
+import { EmptyState } from '@/components/ui/EmptyState';
+import { LeaderboardEntry } from '@/interfaces/leaderboard.interface';
+import { leaderboardService } from '@/services/leaderboard.service';
+import { GameMode } from '@/types/game.type';
+import { LeaderboardPeriod } from '@/types/leaderboard.type';
+import { formatDateSl } from '@/utils/format';
 
 const MODE_TABS: Array<{ value: GameMode; label: string }> = [
   { value: 'classic', label: 'Klasični' },
@@ -135,7 +138,7 @@ export function LeaderboardPage() {
                       {entry.roundsCorrect}/{entry.roundsPlayed}
                     </td>
                     <td className="py-3 text-right text-stone-500">
-                      {new Date(entry.playedAt).toLocaleDateString('sl-SI')}
+                      {formatDateSl(entry.playedAt)}
                     </td>
                   </tr>
                 ))}

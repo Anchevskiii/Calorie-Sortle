@@ -1,9 +1,9 @@
 import { FormEvent, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
-import { Button } from '@/components/reusable/Button';
-import { Card } from '@/components/reusable/Card';
-import { Input } from '@/components/reusable/Input';
+import { Button } from '@/components/ui/Button';
+import { Card } from '@/components/ui/Card';
+import { Input } from '@/components/ui/Input';
 import { useAuth } from '@/context/AuthContext';
 
 export function RegisterPage() {

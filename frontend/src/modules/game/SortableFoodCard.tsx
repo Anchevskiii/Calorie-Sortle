@@ -1,7 +1,7 @@
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { Check, GripVertical, X } from 'lucide-react';
-import { GameFoodItem } from '@/types/domain';
+import { GameFoodItem } from '@/interfaces/game.interface';
 
 interface SortableFoodCardProps {
   food: GameFoodItem;

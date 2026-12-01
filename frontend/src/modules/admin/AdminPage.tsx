@@ -1,11 +1,14 @@
 import { FormEvent, useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
-import { Button } from '@/components/reusable/Button';
-import { Card } from '@/components/reusable/Card';
-import { EmptyState } from '@/components/reusable/EmptyState';
-import { Input } from '@/components/reusable/Input';
-import { adminService } from '@/services/adminService';
-import { AdminDashboard, AuditLogEntry, CRITERIA, CriterionKey } from '@/types/domain';
+import { Button } from '@/components/ui/Button';
+import { Card } from '@/components/ui/Card';
+import { EmptyState } from '@/components/ui/EmptyState';
+import { Input } from '@/components/ui/Input';
+import { AdminDashboard, AuditLogEntry } from '@/interfaces/admin.interface';
+import { adminService } from '@/services/admin.service';
+import { CriterionKey } from '@/types/game.type';
+import { CRITERIA } from '@/utils/criteria';
+import { formatDateTimeSl } from '@/utils/format';
 
 interface RoundDraft {
   criterion: CriterionKey;
@@ -378,7 +381,7 @@ export function AdminPage() {
                     </td>
                     <td className="py-2.5 pr-4 font-mono text-xs text-stone-500">{entry.adminId}</td>
                     <td className="py-2.5 text-right text-stone-500">
-                      {new Date(entry.createdAt).toLocaleString('sl-SI')}
+                      {formatDateTimeSl(entry.createdAt)}
                     </td>
                   </tr>
                 ))}

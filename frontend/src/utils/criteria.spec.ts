@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { CRITERIA, getCriterionInfo } from './domain.ts';
+import { CRITERIA, getCriterionInfo } from './criteria.ts';
 
-describe('domain criteria metadata', () => {
+describe('criteria metadata', () => {
   it('defines all five nutritional criteria in Slovenian', () => {
     assert.equal(CRITERIA.length, 5);
     assert.equal(getCriterionInfo('protein').label, 'Beljakovine');
@@ -10,9 +10,9 @@ describe('domain criteria metadata', () => {
     assert.equal(getCriterionInfo('calories').unit, 'kcal / 100 g');
   });
 
-  it('falls back safely for unknown criterion keys', () => {
-    const info = getCriterionInfo('unknown');
-    assert.equal(info.label, 'unknown');
+  it('falls back safely for unrecognized criterion keys', () => {
+    const info = getCriterionInfo('other');
+    assert.equal(info.label, 'other');
     assert.equal(info.unit, 'na 100 g');
   });
 });
