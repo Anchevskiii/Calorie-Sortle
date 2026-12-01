@@ -86,6 +86,43 @@ export class UsersService {
     return user;
   }
 
+  async syncExternalUser(
+    id: string,
+    input: { username: string; email: string; role?: 'player' | 'admin' },
+  ) {
+    const existing = await this.users.findById(id);
+    if (existing) {
+      return toManagedUser(existing);
+    }
+
+    const baseUsername = input.username.trim().slice(0, 30) || 'igralec';
+    const email = input.email.trim().toLowerCase();
+    const role = input.role === 'admin' ? 'admin' : 'player';
+
+    try {
+      const created = await this.users.upsertExternal({
+        id,
+        username: baseUsername,
+        email,
+        role,
+      });
+      return toManagedUser(created);
+    } catch (error) {
+      if (isUniqueViolation(error)) {
+        const suffix = id.slice(0, 6);
+        const fallbackUsername = `${baseUsername.slice(0, 23)}_${suffix}`;
+        const created = await this.users.upsertExternal({
+          id,
+          username: fallbackUsername,
+          email,
+          role,
+        });
+        return toManagedUser(created);
+      }
+      throw error;
+    }
+  }
+
   list(limit: number, offset: number) {
     return this.users.list(limit, offset).then(({ items, total }) => ({
       items: items.map(toManagedUser),

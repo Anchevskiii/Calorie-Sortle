@@ -18,14 +18,26 @@ export const apiClient = axios.create({
   },
 });
 
+const GUEST_STORAGE_KEY = 'caloriesort_guest_id';
+
+function getOrCreateGuestId(): string {
+  const existing = localStorage.getItem(GUEST_STORAGE_KEY);
+  if (existing) return existing;
+  const generated = `guest-${crypto.randomUUID()}`;
+  localStorage.setItem(GUEST_STORAGE_KEY, generated);
+  return generated;
+}
+
 apiClient.interceptors.request.use(async (config) => {
   if (supabase) {
     const { data } = await supabase.auth.getSession();
     const token = data.session?.access_token;
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
+      return config;
     }
   }
+  config.headers['X-Guest-Id'] = getOrCreateGuestId();
   return config;
 });
 

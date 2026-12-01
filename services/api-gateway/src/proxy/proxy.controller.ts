@@ -10,6 +10,7 @@ import {
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { JwtVerifierService, VerifiedUser } from '../auth/jwt-verifier.service';
+import { UserSyncService } from '../auth/user-sync.service';
 import { ProxyService } from './proxy.service';
 import { matchGatewayRoute } from './route-table';
 
@@ -18,6 +19,7 @@ export class ProxyController {
   constructor(
     private readonly proxy: ProxyService,
     private readonly jwtVerifier: JwtVerifierService,
+    private readonly userSync: UserSyncService,
   ) {}
 
   @All('*path')
@@ -47,8 +49,9 @@ export class ProxyController {
 
     const forwardedHeaders: Record<string, string> = {};
     if (user) {
+      const synced = await this.userSync.ensureSynced(user);
       forwardedHeaders['x-user-id'] = user.id;
-      forwardedHeaders['x-user-name'] = encodeURIComponent(user.username);
+      forwardedHeaders['x-user-name'] = encodeURIComponent(synced.username);
       forwardedHeaders['x-user-role'] = user.role;
     } else if (match.access === 'guest_or_player') {
       const guestId = this.resolveGuestId(req.header('x-guest-id'));
