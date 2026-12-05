@@ -17,7 +17,7 @@ Izbrana možnost: "Lastna baza PostgreSQL v Dockerju za vsako storitev", ker so 
 - Vsaka storitev ima svoj vsebnik `postgres:16-alpine` in poimenovan nosilec podatkov.
 - Do baze dostopa **samo lastniška storitev**. Druge storitve podatke dobijo prek njenega API-ja.
 - Reference med storitvami so ID-ji brez tujega ključa (npr. `userId` v Game Engineu, `foodId` v Leaderboardu).
-- Dostop prek **Prisma 7** z gonilnikom `@prisma/adapter-pg` in omejenim bazenom povezav (`DB_POOL_MAX`, privzeto 5).
+- Dostop prek **Prisma 7** z gonilnikom `@prisma/adapter-pg` in omejenim bazenom povezav (`DB_POOL_MAX`, privzeto 5). Account uporablja gonilnik `pg` neposredno in lastne SQL migracije.
 - Oblačna baza je možna za produkcijo; koda se ne spremeni, spremeni se samo `DATABASE_URL`.
 
 ### Posledice

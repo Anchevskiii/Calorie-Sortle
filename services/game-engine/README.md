@@ -2,7 +2,7 @@
 
 **Razvija:** Nika Varoščić · **Ogrodje:** NestJS (TypeScript) · **Baza:** PostgreSQL (Prisma)
 
-Pravila igre: ustvarjanje iger in rund, preverjanje oddanega vrstnega reda, točkovanje, življenja (klasični način), čas na strežniku (igra na čas) in dnevni izziv. Živila za runde dobi od **Food Cataloga**, končne rezultate pošlje **Leaderboardu**. Pravila so v [logiki igre](../../docs/02-logika-igre.md), opis storitve v [opisu storitev](../../docs/03-storitve.md#game-engine-service).
+Pravila igre: ustvarjanje iger in rund, preverjanje oddanega vrstnega reda, točkovanje, življenja (klasični način), čas na strežniku (igra na čas) in dnevni izziv. Živila za runde dobi od **Food Cataloga**, končne rezultate pošlje **Leaderboardu**. Pravila so v [logiki igre](../../docs/02-logika-igre.md), opis storitve v [opisu storitev](../../docs/03-storitve.md#game-engine).
 
 Dokumentacija API: `GET /docs` (Swagger UI) in `GET /openapi.json`.
 
@@ -55,11 +55,11 @@ Mapa `src/rules` nima baze ne HTTP, zato so pravila preizkušena z enostavnimi u
 |---|---|---|
 | Food Catalog `GET /foods/sample` | 5 živil z vrednostmi za rundo izbrane težavnosti | ob vsaki novi rundi in ob nastanku dnevnega izziva |
 | Food Catalog `GET /foods?ids=…` | vrednosti živil | ko admin ročno nastavi dnevni izziv |
-| Leaderboard `POST /results` | končni rezultat (pogodba v [docs/04-pogodbe-api.md](../../docs/04-pogodbe-api.md#game-engine--leaderboard)) | ob koncu igre, asinhrono |
+| Leaderboard `POST /results` | končni rezultat (oblika v [opisu storitev](../../docs/03-storitve.md#leaderboard--stats)) | ob koncu igre, asinhrono |
 
 Če Leaderboard ni dosegljiv ali `LEADERBOARD_URL` ni nastavljen, igra se vseeno konča. Rezultat ostane označen kot neposlan in ga opravilo v ozadju (vsakih 30 s) pošlje pozneje. Isto opravilo zaključi tudi igre na čas, katerih čas je potekel, ko brskalnik ni ničesar poslal.
 
-**Igralec (naloga 2):** Game Engine bere glavi `X-User-Id` in `X-User-Name` (URL-kodirano), ki ju nastavi API Gateway. V nalogi 3 se spremeni samo `src/common/current-user.ts`, ki bo bral JWT.
+**Igralec:** Game Engine bere glavi `X-User-Id` in `X-User-Name` (URL-kodirano), ki ju nastavi API Gateway po preverjanju žetona Supabase. Neprijavljen igralec je gost z ID-jem `guest-…`. Igralca bere samo `src/common/current-user.ts`, zato je preverjanje žetona v storitvi ([odprta vprašanja](../../docs/05-odprta-vprasanja.md)) sprememba na enem mestu.
 
 ## Zagon v Dockerju
 

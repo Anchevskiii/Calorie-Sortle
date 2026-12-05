@@ -2,7 +2,7 @@
 
 **Razvija:** Nika Varoščić · **Ogrodje:** Fastify (TypeScript) · **Baza:** PostgreSQL (Prisma)
 
-Katalog jedi in pijač z vrednostmi petih kriterijev na 100 g (kalorije, beljakovine, maščobe, sladkor, vlaknine). Podatke uvaža iz USDA FoodData Central, Game Engineu pa vrača živila za rundo izbrane težavnosti. Opis storitve je v [opisu storitev](../../docs/03-storitve.md#food-catalog-service), pravila igre v [logiki igre](../../docs/02-logika-igre.md).
+Katalog jedi in pijač z vrednostmi petih kriterijev na 100 g (kalorije, beljakovine, maščobe, sladkor, vlaknine). Podatke uvaža iz USDA FoodData Central, Game Engineu pa vrača živila za rundo izbrane težavnosti. Opis storitve je v [opisu storitev](../../docs/03-storitve.md#food-catalog), pravila igre v [logiki igre](../../docs/02-logika-igre.md).
 
 Dokumentacija API: `GET /docs` (Swagger UI) in `GET /openapi.json`.
 

@@ -18,7 +18,7 @@ Izbrana možnost: "Asinhrono s ponovnimi poskusi", ker igralec takoj vidi konec 
 - Ob koncu igre se igra označi kot `finished` z `reported = false`, pošiljanje se začne v ozadju.
 - Opravilo v ozadju (`setInterval`, vsakih ~30 s) ponovno pošlje neposlane rezultate. Isto opravilo zaključi igre na čas, katerih čas je potekel, tudi če brskalnik ni ničesar poslal.
 - Napaka omrežja ali odgovor 5xx: poskusi znova. Odgovor 4xx (npr. 409, drugačen rezultat za isto igro): zapiše napako (`report_error`) in ne poskuša več.
-- Leaderboard je idempotenten po `gameId` ([pogodba](../04-pogodbe-api.md#game-engine--leaderboard)), zato ponovni poskus ne naredi dvojnika.
+- Leaderboard je idempotenten po `gameId` ([oblika rezultata](../03-storitve.md#leaderboard--stats)), zato ponovni poskus ne naredi dvojnika.
 - Brez nastavljenega `LEADERBOARD_URL` rezultati čakajo in se pošljejo, ko je naslov nastavljen.
 
 ### Posledice

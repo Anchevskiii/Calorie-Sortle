@@ -1,193 +1,163 @@
-# Opis storitev in klicev (API)
+# Storitve in API
 
-Poti v tabelah so poti **znotraj posamezne storitve**. Frontend jih kliče prek API Gatewaya s predpono `/api`, npr. `GET /api/foods/123` → Food Catalog `GET /foods/123`.
-
-Oznake v stolpcu *Dostop*: **javno** (brez prijave), **igralec** (prijavljen uporabnik), **admin** (vloga administratorja), **interno** (samo klici med storitvami, ne prek Gatewaya).
-
-Vsaka storitev ima poleg naštetih poti še `GET /health` (stanje storitve in baze, za healthcheck v Dockerju), `GET /openapi.json` in Swagger UI na `/docs`.
+- Frontend kliče samo API Gateway s predpono `/api`. Vse ostale poti so **interne**: kličejo jih samo druge storitve v omrežju Compose.
+- Poti v tabelah so poti znotraj storitve. Dostop: **javno**, **gost** (neprijavljen igralec), **igralec**, **admin**, **interno**.
+- Vsaka storitev ima še `GET /health`, `GET /openapi.json` in Swagger UI na `/docs`.
+- Kdo koga kliče, je v [arhitekturi](01-arhitektura.md).
 
 ## API Gateway
 
-**Razvija:** Miha Govedič
+**Razvija:** Miha Govedič · brez baze
 
-**Naloga:** edina vstopna točka za Frontend.
+- Posreduje samo spodnje kombinacije metode in poti, vse ostale vrnejo `404`. Nedosegljiva storitev vrne `502`, prekoračen čas `504`.
+- Preveri žeton Supabase in vlogo admin ([ADR 08](adr/08-sistem-supabase-auth.md)). Ob prvem klicu vpiše uporabnika v Account (`PUT /users/{id}/sync`), blokiran uporabnik dobi `403`.
+- Storitvam pošlje `X-User-Id`, `X-User-Name` (URL-kodirano) in `X-User-Role` (`player`, `admin`, `guest`). Iste glave iz brskalnika zavrže.
+- Neprijavljen igralec na `/api/games/**` je gost z ID-jem `guest-…` iz glave `X-Guest-Id` in imenom "Gost".
 
-- Usmerja zahteve na prave storitve glede na izrecno dovoljene poti (odstrani predpono `/api`).
-- Preveri Supabase JWT žeton (podpis in veljavnost prek JWKS ali `SUPABASE_JWT_SECRET`), sinhronizira uporabnika z `Account` (`PUT /users/{id}/sync`) in storitvam posreduje glavi `X-User-Id`, `X-User-Name` in `X-User-Role`.
-- Neprijavljenim igralcem na `/api/games/**` omogoči igro gosta prek glave `X-Guest-Id` (`X-User-Role: guest`).
-- Zavrne zahteve brez ustrezne vloge (npr. `/api/admin/**` samo za admina, blokirani uporabniki dobijo `403`).
-- Skrbi za CORS (`CORS_ORIGIN`).
+| Pot na Gatewayu | Storitev | Dostop |
+|---|---|---|
+| `POST /api/auth/register` | Account `POST /auth/register` | javno |
+| `GET`, `PUT`, `DELETE /api/users/me` | Account `GET /users/{id}`, `PUT /users/{id}/profile`, `DELETE /users/{id}` (ID iz žetona) | igralec |
+| `GET /api/users/{id}` | Account | javno |
+| `GET /api/criteria`, `/api/categories` | Food Catalog | javno |
+| `GET /api/foods`, `/api/foods/{id}` | Food Catalog | javno ([odprto vprašanje](05-odprta-vprasanja.md)) |
+| `POST /api/games`, `GET /api/games/daily`, `GET`/`DELETE /api/games/{id}`, `GET /api/games/{id}/rounds/current`, `POST /api/games/{id}/rounds/{n}/answer` | Game Engine | gost ali igralec, samo lastna igra |
+| `GET /api/leaderboard`, `/api/leaderboard/daily/{date}`, `/api/stats/foods/hardest` | Leaderboard | javno |
+| `GET /api/stats/users/{id}`, `/api/stats/users/{id}/history` | Leaderboard | igralec (samo svoje) ali admin |
+| `/api/admin/…` (poti [Admina](#admin)) | Admin | admin |
 
-| Pot na Gatewayu | Posreduje na |
-|---|---|
-| `/api/auth/**`, `/api/users/**` | Users / Account |
-| `/api/foods/**`, `/api/criteria` | Food Catalog |
-| `/api/games/**` | Game Engine |
-| `/api/leaderboard/**`, `/api/stats/**` | Leaderboard & Stats |
-| `/api/admin/**` | Admin |
+## Account
 
----
+**Razvija:** Miha Govedič · **Baza:** `users (id, username, email, password_hash, role, created_at, is_banned)`, `invitations (id, code_hash, created_at, consumed_at, revoked_at)`
 
-## Users / Account Service
-
-**Razvija:** Miha Govedič · **Baza:** Users DB
-
-**Kaj počne:** upravljanje uporabniških profilov, vlog (igralec / admin), blokad in vabil; v brskalniku se za prijavo in izdajo žetonov JWT uporablja Supabase Auth (`POST /auth/register` služi domenski registraciji oz. sinhronizaciji računa).
-
-**Podatki:** `users (id, username, email, password_hash, role, created_at, is_banned)`
+Profili, vloge, blokade in vabila. Prijavo in žetone ureja Supabase Auth, zato Account nima poti za prijavo.
 
 | Metoda | Pot | Opis | Dostop |
 |---|---|---|---|
-| POST | `/auth/register` | Registracija novega uporabnika | javno |
-| POST | `/auth/login` | Prijava, vrne JWT žeton | javno |
-| POST | `/auth/refresh` | Osveži potekel žeton | igralec |
-| GET | `/users/me` | Podatki prijavljenega uporabnika | igralec |
-| PUT | `/users/me` | Posodobitev profila (uporabniško ime, geslo) | igralec |
-| DELETE | `/users/me` | Izbris računa | igralec |
-| GET | `/users/{id}` | Javni profil (uporabniško ime) — npr. za prikaz na lestvici | javno |
-| GET | `/users` | Seznam uporabnikov (iskanje, strani) | admin / interno |
-| PUT | `/users/{id}/profile` | Zamenjava profilnih podatkov uporabnika | igralec / interno |
-| PUT | `/users/{id}/sync` | Sinhronizacija zunanjega uporabnika (Supabase) v lokalno bazo | interno (Gateway) |
-| PUT | `/users/{id}/status` | Blokada ali odblokada uporabnika | admin / interno |
+| POST | `/auth/register` | Registracija (uporabniško ime, e-pošta, geslo, neobvezna koda vabila) | javno |
+| GET | `/users/{id}` | Javni profil (ID, uporabniško ime) | javno |
+| GET | `/users` | Seznam uporabnikov (`limit`, `offset`) | admin / interno |
+| PUT | `/users/{id}/profile` | Zamenjava uporabniškega imena in e-pošte | igralec |
+| PUT | `/users/{id}/sync` | Vpis ali posodobitev uporabnika iz Supabase | interno (Gateway) |
+| PUT | `/users/{id}/status` | Blokada ali odblokada | admin / interno |
+| DELETE | `/users/{id}` | Izbris računa | igralec / admin |
+| POST | `/invitations` | Enkratna koda vabila (vrne jo samo ob ustvarjanju) | admin / interno |
+| DELETE | `/invitations/{id}` | Preklic neporabljenega vabila | admin / interno |
 
----
+## Food Catalog
 
-## Food Catalog Service
+**Razvija:** Nika Varoščić · **Baza:** `categories (id, key, name_sl, emoji)`, `foods (id, fdc_id, name, name_sl, category_id, calories, protein, fat, sugar, fiber, emoji, image_url, source, usda_data_type, is_active, …)`
 
-**Razvija:** Nika Varoščić · **Baza:** Food DB · **Zunanji vir:** USDA FoodData Central (prek adapterja)
-
-**Kaj počne:** hrani katalog jedi in pijač z vrednostmi petih kriterijev na 100 g, uvaža podatke iz USDA API-ja in Game Engineu vrača skupine živil, ki ustrezajo želeni težavnosti. Baza živil ni javna: prek Gatewaya je dostopen samo seznam kriterijev.
-
-**Podatki:**
-
-- `categories (id, key, name_sl, emoji)`
-- `foods (id, fdc_id, name, name_sl, category_id, calories, protein, fat, sugar, fiber, emoji, image_url, source, usda_data_type, is_active, created_at, updated_at)`
-
-Začetna živila (~150) so v datoteki seed, ki je bila enkrat ustvarjena iz USDA. Storitev ob zagonu USDA ne kliče.
-
-**Dodajanje živil (admin):** admin poišče živilo po USDA (po angleško), izbere zadetek ter vpiše slovensko ime, kategorijo in emoji. Živila, ki ga v USDA ni, vnese ročno. Dvojniki niso dovoljeni: živilo z istim USDA ID-jem ali istim slovenskim imenom vrne `409`.
+Katalog živil z vrednostmi petih kriterijev na 100 g. Game Engineu izbere živila za rundo izbrane težavnosti. Baza naj ne bo javna, ker vrednosti razkrijejo rešitev runde.
 
 | Metoda | Pot | Opis | Dostop |
 |---|---|---|---|
-| GET | `/criteria` | Seznam kriterijev z enotami | javno |
-| GET | `/foods` | Seznam živil (iskanje `?q=`, `?category=`, `?ids=`, `?active=`, strani) | admin / interno |
-| GET | `/foods/{id}` | Podrobnosti enega živila z vsemi vrednostmi | admin / interno |
-| GET | `/categories` | Seznam kategorij živil | admin / interno |
-| GET | `/foods/sample?count=5&criterion=protein&difficulty=hard&excludeIds=…` | Naključna živila z različnimi vrednostmi, ki ustrezajo težavnosti. Vrne tudi vrednosti in dejansko težavnost. | interno (Game Engine) |
-| GET | `/usda/search?q=mango` | Iskanje po USDA (po angleško) z vrednostmi in oznako, ali je živilo že v katalogu | admin / interno |
+| GET | `/criteria` | Kriteriji z enotami | javno |
+| GET | `/foods` | Seznam živil (`q`, `category`, `ids`, `active`, strani) | admin / interno |
+| GET | `/foods/{id}` | Eno živilo z vsemi vrednostmi | admin / interno |
+| GET | `/foods/sample` | Živila za rundo (spodaj) | interno (Game Engine) |
+| GET | `/categories` | Kategorije | admin / interno |
+| GET | `/usda/search?q=mango` | Iskanje po USDA (angleško) z vrednostmi, `importable` in `catalogFood`, če je živilo že v katalogu | admin / interno |
+| POST | `/foods/import` | Uvoz zadetka iz USDA `{ fdcId, nameSl, categoryKey, emoji? }` | admin / interno |
 | POST | `/foods` | Ročni vnos živila, ki ga v USDA ni | admin / interno |
-| POST | `/foods/import` | Uvoz izbranega zadetka iz USDA (`{ fdcId, nameSl, categoryKey, emoji? }`), živilo je takoj aktivno | admin / interno |
 | POST | `/categories` | Nova kategorija | admin / interno |
-| PUT | `/foods/{id}` | Popravek živila (slovensko ime, kategorija, emoji, vrednosti, `is_active` za skrivanje) | admin / interno |
+| PUT | `/foods/{id}` | Popravek živila, `isActive: false` ga skrije iz iger | admin / interno |
 | PUT | `/categories/{id}` | Popravek kategorije | admin / interno |
 | DELETE | `/foods/{id}` | Trajni izbris živila | admin / interno |
 | DELETE | `/categories/{id}` | Izbris prazne kategorije (sicer `409`) | admin / interno |
 
-**Več:** zagon, zgradba kode in algoritem izbora živil v [services/food-catalog/README.md](../services/food-catalog/README.md).
+**`GET /foods/sample?criterion=sugar&difficulty=medium&count=5&excludeIds=3,7`**
 
----
+```json
+{
+  "criterion": "sugar", "requestedDifficulty": "medium", "difficulty": "medium", "exactMatch": true, "minGap": 0.385,
+  "foods": [{ "id": 3, "nameSl": "Pomaranča", "emoji": "🍊", "imageUrl": null, "categoryKey": "fruit", "value": 9.4 }]
+}
+```
 
-## Game Engine Service
+- Živila imajo različne vrednosti in so v naključnem vrstnem redu. `exactMatch: false` pomeni, da je `difficulty` najbližja dosegljiva.
+- `422`: premalo živil z različnimi vrednostmi. Game Engine takrat poskusi brez `excludeIds`.
 
-**Razvija:** Nika Varoščić · **Baza:** Game DB
+**Podatki iz USDA FoodData Central**
 
-**Kaj počne:** vsebuje pravila igre ([logika igre](02-logika-igre.md)). Ustvari igro in runde, hrani prave vrednosti, preveri oddani vrstni red, izračuna točke, vodi življenja (klasični način), meri čas (način na čas) in pripravi dnevni izziv. V ozadju zaključi potekle igre na čas in ponovno pošlje rezultate, ki jih Leaderboard ni sprejel.
+- Začetnih 150 živil je v seed datoteki v repozitoriju, zato storitev ob zagonu ne kliče USDA.
+- USDA kličeta samo iskanje in uvoz (ključ `USDA_API_KEY`). Uporabljamo tipa SR Legacy in Foundation (vrednosti na 100 g).
+- Živila brez vseh petih vrednosti izločimo. Dvojnik (isti USDA ID ali slovensko ime) vrne `409`.
 
-**Podatki:**
+## Game Engine
 
-- `games (id, user_id, username, mode, criteria, status, score, lives, current_round, rounds_played, daily_date, settings, started_at, ends_at, finished_at, reported, report_attempts, report_error)`, kjer je `settings` kopija nastavitev ob začetku igre
-- `rounds (id, game_id, number, criterion, difficulty, foods, correct_order, submitted_order, points, correct_positions, answered_at)`, kjer je `foods` posnetek živil z vrednostmi
-- `daily_challenges (date, rounds, is_manual)`
-- `settings (round_size, lives, timed_seconds, difficulty_step, points_fully_correct, points_per_correct_position, multiplier_easy, multiplier_medium, multiplier_hard)`
+**Razvija:** Nika Varoščić · **Baza:** `games`, `rounds` (posnetek živil z vrednostmi), `daily_challenges`, `settings`
 
-| Metoda | Pot | Opis | Dostop |
-|---|---|---|---|
-| POST | `/games` | Začne novo igro `{ mode: "classic" \| "daily" \| "timed", criteria?: ["protein", …] }`, vrne `gameId` in prvo rundo | igralec |
-| GET | `/games/{gameId}` | Trenutno stanje igre (točke, življenja, preostali čas) | igralec |
-| GET | `/games/{gameId}/rounds/current` | Trenutna runda: živila, kriterij in težavnost, **brez vrednosti** | igralec |
-| POST | `/games/{gameId}/rounds/{n}/answer` | Oddaja vrstnega reda `{ order: [foodId, …] }`, vrne pravilen vrstni red, vrednosti, točke, stanje in naslednjo rundo | igralec |
-| DELETE | `/games/{gameId}` | "Končaj igro": igra se opusti in ne šteje | igralec (svojo) |
-| GET | `/games/daily` | Podatki o današnjem izzivu in ali ga je igralec že odigral | igralec |
-| PUT | `/games/daily/{date}` | Ročna nastavitev dnevnega izziva za izbrani dan | admin / interno |
-| DELETE | `/games/daily/{date}` | Odstrani izziv za izbrani dan, dokler ga nihče ni začel (sicer `409`); ob naslednji zahtevi nastane nov | admin / interno |
-| GET | `/settings` | Nastavitve igre (število živil, življenja, čas, točke) | admin / interno |
-| PUT | `/settings` | Sprememba nastavitev igre | admin / interno |
-
-**Kliče:** Food Catalog (`GET /foods/sample`, `GET /foods?ids=…`), Leaderboard & Stats (`POST /results`).
-
-**Igralec:** v nalogi 2 glavi `X-User-Id` in `X-User-Name`, ki ju nastavi API Gateway; v nalogi 3 JWT.
-
-**Več:** zagon, potek igre in kje v kodi so pravila v [services/game-engine/README.md](../services/game-engine/README.md).
-
----
-
-## Leaderboard & Stats Service
-
-**Razvija:** Miha Govedič · **Baza:** Stats DB
-
-**Kaj počne:** shranjuje končne rezultate iger, vodi lestvice (po načinu igre in obdobju) in računa statistiko igralcev ter živil (npr. katera živila igralci najpogosteje napačno razvrstijo).
-
-**Podatki:**
-
-- `results (id, game_id, user_id, username, mode, score, rounds_played, rounds_correct, played_at)`
-- `food_mistakes (food_id, criterion, times_shown, times_misplaced)`
+Pravila igre ([logika igre](02-logika-igre.md)): igre, runde, točke, življenja, igra na čas in dnevni izziv. V ozadju zaključi potekle igre na čas in ponovno pošlje neposlane rezultate.
 
 | Metoda | Pot | Opis | Dostop |
 |---|---|---|---|
-| POST | `/results` | Shrani rezultat končane igre (s podatki o rundah) | interno (Game Engine) |
-| GET | `/leaderboard?mode=classic&period=week&limit=10` | Lestvica za način igre in obdobje (`day`, `week`, `all`) | javno |
-| GET | `/leaderboard/daily/{date}` | Lestvica dnevnega izziva za izbrani dan | javno |
-| GET | `/stats/users/{userId}` | Statistika igralca: št. iger, najboljši in povprečni rezultat, natančnost po kriterijih | igralec |
-| GET | `/stats/users/{userId}/history` | Zgodovina iger igralca | igralec |
-| GET | `/stats/foods/hardest?criterion=sugar` | Živila, ki jih igralci najpogosteje napačno razvrstijo | javno |
-| GET | `/stats/global` | Splošna statistika (št. iger, najbolj priljubljen način …) | admin / interno |
-| DELETE | `/results/{id}` | Odstrani rezultat (npr. goljufanje) | admin / interno |
+| POST | `/games` | Nova igra `{ mode: "classic" \| "daily" \| "timed", criteria? }`, vrne igro in prvo rundo | gost / igralec |
+| GET | `/games/{gameId}` | Stanje igre (točke, življenja, preostali čas) | gost / igralec |
+| GET | `/games/{gameId}/rounds/current` | Trenutna runda **brez vrednosti** | gost / igralec |
+| POST | `/games/{gameId}/rounds/{n}/answer` | Oddaja `{ order: [foodId, …] }`, vrne pravilen vrstni red, vrednosti, točke in naslednjo rundo | gost / igralec |
+| DELETE | `/games/{gameId}` | "Končaj igro": igra se opusti in ne šteje | gost / igralec |
+| GET | `/games/daily` | Današnji izziv in ali ga je igralec že igral | gost / igralec |
+| PUT | `/games/daily/{date}` | Ročni dnevni izziv `{ rounds: [{ criterion, foodIds }] × 3 }` | admin / interno |
+| DELETE | `/games/daily/{date}` | Umik izziva, dokler ga nihče ni začel (sicer `409`) | admin / interno |
+| GET | `/settings` | Nastavitve igre | admin / interno |
+| PUT | `/settings` | Sprememba nastavitev | admin / interno |
 
----
+- **Kliče:** Food Catalog (`GET /foods/sample`, `GET /foods?ids=…`), Leaderboard (`POST /results`).
+- **Igralec** pride iz glav `X-User-Id` in `X-User-Name`. Brez njiju vrne `401`.
 
-## Admin Service
+## Leaderboard & Stats
 
-**Razvija:** Jan Ančevski · **Baza:** Admin DB
+**Razvija:** Miha Govedič · **Baza:** `results (id, game_id, user_id, username, mode, score, played_at, challenge_date, submission_hash)`, `result_rounds (result_id, position, criterion, correct, shown_food_ids, misplaced_food_ids)`
 
-**Kaj počne:** zaledje za administratorski vmesnik. Administratorska opravila izvaja tako, da kliče API-je drugih storitev, in vsako akcijo zapiše v revizijski dnevnik (*audit log*). Ne bere baz drugih storitev.
+Shranjuje končne rezultate iger in iz njih računa lestvice in statistiko. Gostje lahko gledajo lestvice, njihovi rezultati pa se ne uvrstijo.
 
-**Podatki:** `audit_log (id, admin_id, action, target_service, target_id, payload, created_at)`
+| Metoda | Pot | Opis | Dostop |
+|---|---|---|---|
+| POST | `/results` | Rezultat končane igre z rundami (spodaj) | interno (Game Engine) |
+| DELETE | `/results/{id}` | Odstrani rezultat z rundami | admin / interno |
+| GET | `/leaderboard?mode=classic&period=week&limit=10` | *(načrtovano)* Lestvica za način in obdobje | javno |
+| GET | `/leaderboard/daily/{date}` | *(načrtovano)* Lestvica dnevnega izziva | javno |
+| GET | `/stats/users/{userId}` | *(načrtovano)* Statistika igralca | igralec |
+| GET | `/stats/users/{userId}/history` | *(načrtovano)* Zgodovina iger | igralec |
+| GET | `/stats/foods/hardest?criterion=sugar` | *(načrtovano)* Najpogosteje napačno razvrščena živila | javno |
+| GET | `/stats/global` | *(načrtovano)* Splošna statistika za Admin | admin / interno |
 
-| Metoda | Pot | Opis | Dostop | Kliče |
-|---|---|---|---|---|
-| GET | `/admin/dashboard` | Povzetek: št. uporabnikov, iger, živil | admin | Users, Stats, Food Catalog |
-| GET | `/admin/audit-log` | Pregled vseh administratorskih akcij | admin | — |
-| POST | `/admin/foods/import` | Sproži uvoz živil iz USDA | admin | Food Catalog |
-| POST | `/admin/foods` | Ročno dodajanje novega živila | admin | Food Catalog |
-| PUT | `/admin/users/{id}/status` | Blokada ali odblokada uporabnika | admin | Users |
-| PUT | `/admin/daily-challenge/{date}` | Nastavi dnevni izziv za izbrani dan | admin | Game Engine |
-| DELETE | `/admin/results/{id}` | Odstrani sporen rezultat | admin | Leaderboard & Stats |
-| DELETE | `/admin/users/{id}` | Izbris uporabniškega računa | admin | Users |
+**`POST /results`** (pošlje Game Engine po koncu igre)
 
----
+```json
+{
+  "gameId": "00000000-0000-4000-8000-000000000101", "userId": "00000000-0000-4000-8000-000000000001",
+  "username": "ana", "mode": "daily", "score": 10, "playedAt": "2026-11-29T12:00:00Z", "challengeDate": "2026-11-29",
+  "rounds": [{ "criterion": "protein", "correct": true, "shownFoodIds": [12, 18, 24, 30, 36], "misplacedFoodIds": [] }]
+}
+```
 
-## Frontend (spletna aplikacija)
+- `challengeDate` samo pri dnevnem izzivu. Pošljejo se samo odgovorjene runde, časovna igra brez runde pošlje prazen seznam.
+- Prvi zapis vrne `201` in `{ "id" }`, enaka ponovitev `200` z istim ID-jem, drugačna vsebina za isti `gameId` `409`, neveljavni podatki `400`.
+- Game Engine pošilja asinhrono in ob napaki omrežja ali `5xx` poskusi znova ([ADR 07](adr/07-game-engine-asinhrono-porocanje.md)).
+
+## Admin
+
+**Razvija:** Jan Ančevski · **Baza:** `audit_log (id, admin_id, action, target_service, target_id, payload, created_at)`
+
+Zaledje administratorskega vmesnika. Opravila izvede s klici drugih storitev in vsako zapiše v revizijski dnevnik. Napako `5xx` ciljne storitve vrne kot `502`.
+
+| Metoda | Pot | Opis | Kliče |
+|---|---|---|---|
+| GET | `/admin/dashboard` | Število uporabnikov, živil in iger | Account `GET /users`, Food Catalog `GET /foods`, Leaderboard `GET /stats/global` |
+| GET | `/admin/audit-log` | Revizijski dnevnik | — |
+| POST | `/admin/foods/import` | Uvoz živila iz USDA | Food Catalog `POST /foods/import` |
+| POST | `/admin/foods` | Ročni vnos živila | Food Catalog `POST /foods` |
+| PUT | `/admin/users/{id}/status` | Blokada ali odblokada | Account `PUT /users/{id}/status` |
+| PUT | `/admin/daily-challenge/{date}` | Ročni dnevni izziv | Game Engine `PUT /games/daily/{date}` |
+| DELETE | `/admin/results/{id}` | Odstrani sporen rezultat | Leaderboard `DELETE /results/{id}` |
+| DELETE | `/admin/users/{id}` | Izbris računa | Account `DELETE /users/{id}` |
+
+## Frontend
 
 **Razvija:** Jan Ančevski
 
-**Kaj počne:** uporabniški vmesnik v brskalniku (React + TypeScript + TailwindCSS). Prijava in registracija potekata prek **Supabase Auth**, vse ostale zahteve pa gredo prek **API Gatewaya** z glavo `Authorization: Bearer <token>`.
+React, TypeScript in TailwindCSS. Prijava prek Supabase Auth, vse ostale zahteve prek Gatewaya z `Authorization: Bearer <token>` (gost z `X-Guest-Id`).
 
-Zasloni:
-
-- prijava / registracija,
-- izbira načina igre in kriterija,
-- igralna plošča s karticami živil in *drag & drop* razvrščanjem,
-- prikaz rezultata runde (pravilen vrstni red, vrednosti, točke, življenja / preostali čas),
-- lestvice (klasični, na čas, dnevni izziv),
-- profil s statistiko igralca,
-- administratorski vmesnik (uvoz in urejanje živil, uporabniki, rezultati, dnevni izziv).
-
-## Vir podatkov: USDA FoodData Central
-
-- API: `https://api.nal.usda.gov/fdc/v1/` (potreben brezplačen API ključ z api.data.gov).
-- Uporabljeni klici: `GET /foods/search` (iskanje živil), `GET /food/{fdcId}` in `POST /foods` (podrobnosti enega ali več živil).
-- Uporabljamo predvsem podatkovna tipa **SR Legacy** in **Foundation**, ker sta vrednosti hranil podana na 100 g.
-- Uvoz izvaja **samo Food Catalog Service** (adapter). Igra med igranjem ne kliče USDA API-ja, temveč dela z lastno bazo, zato je hitra in deluje tudi, če zunanji API ni dosegljiv.
-- Preslikava hranil (USDA nutrient ID): kalorije 1008 (nadomestno 2047, 2048), beljakovine 1003, maščobe 1004, sladkor 2000 (nadomestno 1063), vlaknine 1079.
-- Pri uvozu izločimo živila, ki nimajo vseh petih vrednosti. Vrednost 0 iz USDA je prava ničla, manjkajoča vrednost pa pomeni "ni analizirano".
-- Začetnih 150 živil je bilo enkrat prenesenih s skripto in so shranjena v repozitoriju, zato storitev ob zagonu ne potrebuje USDA ključa.
+Zasloni: prijava in registracija, izbira načina in kriterija, igralna plošča z vlečenjem kartic, rezultat runde, lestvice, profil s statistiko, administracija (uvoz in urejanje živil, uporabniki, rezultati, dnevni izziv).

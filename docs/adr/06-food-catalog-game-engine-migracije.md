@@ -2,7 +2,7 @@
 
 ## Kontekst in problem
 
-Po dogovoru ([lokalni zagon](../05-lokalni-razvoj.md)) vsebnik ob zagonu počaka na bazo, izvede migracije in seeder, nato zažene strežnik. Običajno to naredi `prisma migrate deploy`, a Prisma CLI s svojimi odvisnostmi (Prisma Studio, razvojni strežnik, TypeScript) sliki doda ~250 MB. Naloga zahteva čim manjše slike.
+Po dogovoru vsebnik ob zagonu počaka na bazo, izvede migracije in seeder, nato zažene strežnik. Običajno to naredi `prisma migrate deploy`, a Prisma CLI s svojimi odvisnostmi (Prisma Studio, razvojni strežnik, TypeScript) sliki doda ~250 MB. Naloga zahteva čim manjše slike.
 
 ## Obravnavane možnosti
 

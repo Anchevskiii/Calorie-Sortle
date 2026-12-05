@@ -31,4 +31,4 @@ Izbrana možnost: "Food Catalog v Fastify, Game Engine v NestJS".
 * Dobro, ker imata obe storitvi enako zgradbo (route ali controller → service → repository → shema ali DTO).
 * Slabo, ker je treba poznati dve ogrodji.
 * Slabo, ker je slika NestJS večja: odvisnosti Game Engina ~112 MB, Food Cataloga ~63 MB.
-* Ali izvajalec kot ogrodje šteje tudi React, je še [odprto vprašanje](../08-odprta-vprasanja.md).
+* Ali izvajalec kot ogrodje šteje tudi React, je še [odprto vprašanje](../05-odprta-vprasanja.md).

@@ -160,7 +160,7 @@ Oddaja runde in posodobitev igre (točke, življenja, številka runde) se shrani
 - Igra se **konča po pravilih**: klasična brez življenj, na čas po izteku časa, dnevni izziv po 3. rundi. Samo takšna igra gre na lestvico.
 - Igralec ima **največ eno aktivno igro**. Ko začne novo, se prejšnja nedokončana **opusti** in se ne šteje.
 - **"Končaj igro":** en gumb s potrditvenim oknom (*"Napredek bo izgubljen, igra se ne bo štela"*). Ob potrditvi frontend pokliče `DELETE /games/{id}`, igra se **opusti** (ne izbriše) in se ne šteje. Zapis ostane, da dnevnega izziva ni mogoče ponoviti.
-- Ob koncu igre Game Engine pošlje rezultat Leaderboardu (`POST /results`, [pogodba](04-pogodbe-api.md)): igralec in **uporabniško ime** (shranjeno ob začetku igre), način, točke, čas, pri dnevnem izzivu datum izziva, in za vsako odgovorjeno rundo kriterij, ali je bila pravilna, prikazana in napačno postavljena živila.
+- Ob koncu igre Game Engine pošlje rezultat Leaderboardu (`POST /results`, [oblika](03-storitve.md#leaderboard--stats)): igralec in **uporabniško ime** (shranjeno ob začetku igre), način, točke, čas, pri dnevnem izzivu datum izziva, in za vsako odgovorjeno rundo kriterij, ali je bila pravilna, prikazana in napačno postavljena živila.
 - Pošiljanje je **asinhrono**: igralec konec igre vidi takoj. Če Leaderboard ni dosegljiv, se rezultat pošlje pozneje (opravilo v ozadju). Ponovno pošiljanje iste igre ne ustvari dvojnika.
 
 ## 10. Nastavitve igre (admin)

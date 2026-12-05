@@ -25,7 +25,7 @@ Imena map so dogovorjena v [arhitekturi](docs/01-arhitektura.md). Vsaka mapa ima
 |---|---|
 | Zaledne storitve | TypeScript v skupnem npm workspaceu: **NestJS** in **Fastify** |
 | Frontend | **React** + **Vite** (TypeScript) + TailwindCSS |
-| Baze | **PostgreSQL 16**, vsaka storitev ima svojo bazo; dostop prek **Prisma 7** |
+| Baze | **PostgreSQL 16**, vsaka storitev ima svojo bazo; dostop prek **Prisma 7** (Account: `pg` in SQL migracije) |
 | Komunikacija | REST (JSON prek HTTP) |
 | Avtentikacija | **Supabase Auth** (JWT, prijava z e-pošto ali Googlom) |
 | Pakiranje | Docker (`node:22-alpine`, večstopenjska gradnja), skupni Docker Compose |
@@ -42,6 +42,16 @@ docker compose up -d --build
 
 `--build` pred zagonom zgradi slike aplikacij, `-d` pa pusti vsebnike teči v ozadju. Zaženejo se API Gateway, vseh 5 domenskih storitev z ločenimi bazami PostgreSQL ter Frontend (`http://localhost:5173`). Iz brskalnika je API dosegljiv prek Gatewaya (`http://localhost:3000`). [Preveri delovanje](http://localhost:3000/health) · [Odpri Swagger UI](http://localhost:3000/docs)
 
+Pred prvim zagonom kopiraj `.env.example` v `.env` (v Gitu je prezrt) in vpiši ključe, ki jih potrebuješ:
+
+| Spremenljivka | Za kaj | Brez nje |
+|---|---|---|
+| `SUPABASE_URL`, `SUPABASE_ANON_KEY` | prijava v Frontendu in preverjanje žetonov na Gatewayu | deluje samo igra gosta |
+| `USDA_API_KEY` | iskanje in uvoz živil iz USDA | iskanje in uvoz vrneta `503`, igra deluje |
+| `GATEWAY_PORT`, `FRONTEND_PORT` | vrata na gostitelju | `3000` in `5173` |
+
+Zagon posamezne storitve brez Dockerja je opisan v README v njeni mapi.
+
 | Ukaz | Kdaj ga uporabiš |
 |---|---|
 | `docker compose build` | Zgradi slike aplikacij. Tekoči vsebniki še naprej uporabljajo dosedanje slike. |
@@ -51,7 +61,7 @@ docker compose up -d --build
 | `docker compose stop` | Začasno ustavi vsebnike in jih ohrani za naslednji zagon. |
 | `docker compose start` | Po `stop` znova zažene iste vsebnike z obstoječo konfiguracijo. |
 | `docker compose restart account` | Ponovno zažene obstoječi vsebnik Account. Po spremembi njegove kode uporabi `docker compose up -d --build account`. |
-| `docker compose down` | Ustavi in odstrani vsebnike ter omrežje projekta. Poimenovana nosilca obeh baz se ohranita. Dodatek `-v` izbriše tudi nosilca in podatke v njiju. |
+| `docker compose down` | Ustavi in odstrani vsebnike ter omrežje projekta. Poimenovani nosilci baz se ohranijo. Dodatek `-v` izbriše tudi nosilce in podatke v njih. |
 
 ## Igra
 
@@ -141,6 +151,6 @@ Vsako živilo ima svoj emoji, ki ga uporabniški vmesnik prikaže namesto slike.
 
 Podrobni dokumenti so v mapi [docs](docs/README.md), tehnični opis posamezne storitve v README v njeni mapi, dokumentacija API pa na `/docs` in `/openapi.json` vsake storitve.
 
-- [01 – Arhitektura](docs/01-arhitektura.md) · [02 – Logika igre](docs/02-logika-igre.md) · [03 – Storitve](docs/03-storitve.md) · [04 – Pogodbe API](docs/04-pogodbe-api.md)
-- [05 – Lokalni razvoj](docs/05-lokalni-razvoj.md) · [06 – API-poti v NestJS](docs/06-nestjs-api.md) · [07 – Načrt](docs/07-nacrt.md) · [08 – Odprta vprašanja](docs/08-odprta-vprasanja.md)
+- [01 – Arhitektura](docs/01-arhitektura.md) · [02 – Logika igre](docs/02-logika-igre.md) · [03 – Storitve](docs/03-storitve.md) · [04 – Načrt](docs/04-nacrt.md)
+- [05 – Odprta vprašanja](docs/05-odprta-vprasanja.md) · [06 – API-poti v NestJS](docs/06-nestjs-api.md)
 - [Arhitekturne odločitve (ADR)](docs/adr/README.md) · [Navodila za agente](AGENTS.md)

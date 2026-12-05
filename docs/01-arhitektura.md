@@ -9,14 +9,14 @@ Account, Leaderboard, Admin, Game Engine in API Gateway so v NestJS, Food Catalo
 | `api-gateway` | Miha Govedič | Usmerja javne zahteve glede na metodo in pot, odstrani predpono `/api` in nima baze. |
 | `account` | Miha Govedič | Upravlja identiteto, profil, blokado in vlogo. Admin prek internega API bere in ureja račune. |
 | `leaderboard` | Miha Govedič | Sprejema zaključene igre od Game Engina, računa lestvice in statistiko. |
-| `game-engine` | Nika Varoščić | Pravila igre: igre, runde, točke, življenja, igra na čas in dnevni izziv ([logika igre](02-logika-igre.md)). Od Food Cataloga pridobi živila za runde, po koncu igre asinhrono pošlje rezultat Leaderboardu. Igralec pride iz glav, ki jih nastavi Gateway. Admin ureja nastavitve igre in dnevni izziv. |
-| `food-catalog` | Nika Varoščić | Hrani katalog 150+ živil z vrednostmi petih kriterijev in Game Engineu izbira živila za rundo izbrane težavnosti. Baza ni javna, prek Gatewaya je javen samo seznam kriterijev. Admin išče po USDA, uvaža in ureja živila. |
+| `game-engine` | Nika Varoščić | Pravila igre: igre, runde, točke, življenja, igra na čas in dnevni izziv ([logika igre](02-logika-igre.md)). Od Food Cataloga pridobi živila za runde, po koncu igre asinhrono pošlje rezultat Leaderboardu. Igralec (ali gost) pride iz glav, ki jih nastavi Gateway. Admin ureja nastavitve igre in dnevni izziv. |
+| `food-catalog` | Nika Varoščić | Hrani katalog 150+ živil z vrednostmi petih kriterijev in Game Engineu izbira živila za rundo izbrane težavnosti. Baza naj ne bo javna, prek Gatewaya je mišljen samo seznam kriterijev ([odprta vprašanja](05-odprta-vprasanja.md)). Admin išče po USDA, uvaža in ureja živila. |
 | `admin` | Jan Ančevski | Kliče interne operacije storitev ter beleži administratorske posege v svojo bazo. |
 | `frontend` | Jan Ančevski | Brskalnik kliče javne poti prek Gatewaya. |
 
 Za pet domenskih storitev velja zahteva po lastni bazi in operacijah iz [naloge 2](naloge/naloga-2.md). Gateway je dodatna vstopna komponenta. Vsak član opredeli operacije svojih storitev in z drugim članom preveri vsaj en skupni tok.
 
-Game Engine po zaključku igre pokliče interni `POST /results` prek HTTP. Ponovljena zahteva za isto igro ohrani en sam rezultat. Dogovor o podatkih je v [pogodbah API](04-pogodbe-api.md). Prihodnjo komunikacijo z dogodki bomo razčistili v [odprtih vprašanjih](08-odprta-vprasanja.md).
+Game Engine po zaključku igre pokliče interni `POST /results` prek HTTP. Ponovljena zahteva za isto igro ohrani en sam rezultat. Dogovor o podatkih je v [opisu storitev](03-storitve.md#leaderboard--stats). Prihodnjo komunikacijo z dogodki bomo razčistili v [odprtih vprašanjih](05-odprta-vprasanja.md).
 
 ## Shema arhitekture
 
@@ -64,10 +64,10 @@ flowchart LR
 
 | Klicatelj | Kliče | Zakaj | Pogodba |
 |---|---|---|---|
-| Gateway | vse storitve | javne poti brskalnika | [javne poti](04-pogodbe-api.md#meja-gatewaya) |
-| Game Engine | Food Catalog | živila za rundo, vrednosti za ročni dnevni izziv | [Game Engine → Food Catalog](04-pogodbe-api.md#game-engine--food-catalog) |
-| Game Engine | Leaderboard | končni rezultat igre | [Game Engine → Leaderboard](04-pogodbe-api.md#game-engine--leaderboard) |
-| Admin | Food Catalog, Game Engine, Account, Leaderboard | administratorska opravila | [Admin](04-pogodbe-api.md#admin--food-catalog-in-game-engine) |
+| Gateway | vse storitve | javne poti brskalnika | [API Gateway](03-storitve.md#api-gateway) |
+| Game Engine | Food Catalog | živila za rundo, vrednosti za ročni dnevni izziv | [Food Catalog](03-storitve.md#food-catalog) |
+| Game Engine | Leaderboard | končni rezultat igre | [Leaderboard](03-storitve.md#leaderboard--stats) |
+| Admin | Food Catalog, Game Engine, Account, Leaderboard | administratorska opravila | [Admin](03-storitve.md#admin) |
 | Food Catalog | USDA FoodData Central | iskanje in uvoz živil (samo na zahtevo admina) | [ADR 04](adr/04-food-catalog-usda-in-seed.md) |
 
 Arhitekturne odločitve so v mapi [adr](adr/README.md).

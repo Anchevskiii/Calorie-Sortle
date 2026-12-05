@@ -2,7 +2,6 @@
 
 - Vsaka odločitev ima svojo datoteko po [predlogi](00-predloga.md).
 - Odločitve o pravilih igre so v [logiki igre](../02-logika-igre.md).
-- Avtentikacija (naloga 3) še ni zapisana, ker ni dokončna ([odprta vprašanja](../08-odprta-vprasanja.md)).
 
 | Št. | Odločitev | Področje |
 |---|---|---|
@@ -13,3 +12,4 @@
 | [05](05-game-engine-posnetek-zivil-in-nastavitev.md) | Game Engine hrani posnetek živil v rundi in nastavitev v igri | game-engine |
 | [06](06-food-catalog-game-engine-migracije.md) | Migracije in seed ob zagonu vsebnika, brez Prisma CLI v sliki | food-catalog, game-engine |
 | [07](07-game-engine-asinhrono-porocanje.md) | Rezultati Leaderboardu asinhrono, s ponovnimi poskusi | game-engine |
+| [08](08-sistem-supabase-auth.md) | Avtentikacija s Supabase Auth, žeton preveri Gateway | sistem |
