@@ -4,6 +4,7 @@
 !tsconfig.base.json
 !services/leaderboard/package.json
 !services/leaderboard/tsconfig.json
+!services/leaderboard/tsconfig.build.json
 !services/leaderboard/prisma.config.ts
 !services/leaderboard/docker-entrypoint.sh
 !services/leaderboard/prisma/

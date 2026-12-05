@@ -3,7 +3,7 @@ WORKDIR /app
 
 COPY package.json package-lock.json tsconfig.base.json ./
 COPY services/admin/package.json services/admin/package.json
-COPY services/admin/tsconfig.json services/admin/tsconfig.json
+COPY services/admin/tsconfig.json services/admin/tsconfig.build.json services/admin/
 COPY services/admin/prisma.config.ts services/admin/prisma.config.ts
 COPY services/admin/prisma services/admin/prisma
 
