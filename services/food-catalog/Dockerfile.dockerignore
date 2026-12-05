@@ -1,0 +1,16 @@
+# Used by BuildKit for services/food-catalog/Dockerfile (build context is the repository root).
+# Everything is ignored except the files this image needs.
+*
+!package.json
+!package-lock.json
+!tsconfig.base.json
+!services/food-catalog/package.json
+!services/food-catalog/tsconfig.json
+!services/food-catalog/tsconfig.build.json
+!services/food-catalog/prisma.config.ts
+!services/food-catalog/docker-entrypoint.sh
+!services/food-catalog/prisma/
+!services/food-catalog/src/
+services/food-catalog/src/generated/
+services/food-catalog/src/**/*.spec.ts
+services/food-catalog/src/test/

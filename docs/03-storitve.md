@@ -12,10 +12,11 @@ Vsaka storitev ima poleg naštetih poti še `GET /health` (stanje storitve in ba
 
 **Naloga:** edina vstopna točka za Frontend.
 
-- Usmerja zahteve na prave storitve glede na pot.
-- Preveri JWT žeton (podpis in veljavnost) in storitvam posreduje glavi `X-User-Id` in `X-User-Role`.
-- Zavrne zahteve brez ustrezne vloge (npr. `/api/admin/**` samo za admina).
-- Skrbi za CORS in osnovno omejevanje števila zahtev (*rate limiting*).
+- Usmerja zahteve na prave storitve glede na izrecno dovoljene poti (odstrani predpono `/api`).
+- Preveri Supabase JWT žeton (podpis in veljavnost prek JWKS ali `SUPABASE_JWT_SECRET`), sinhronizira uporabnika z `Account` (`PUT /users/{id}/sync`) in storitvam posreduje glavi `X-User-Id`, `X-User-Name` in `X-User-Role`.
+- Neprijavljenim igralcem na `/api/games/**` omogoči igro gosta prek glave `X-Guest-Id` (`X-User-Role: guest`).
+- Zavrne zahteve brez ustrezne vloge (npr. `/api/admin/**` samo za admina, blokirani uporabniki dobijo `403`).
+- Skrbi za CORS (`CORS_ORIGIN`).
 
 | Pot na Gatewayu | Posreduje na |
 |---|---|
@@ -31,7 +32,7 @@ Vsaka storitev ima poleg naštetih poti še `GET /health` (stanje storitve in ba
 
 **Razvija:** Miha Govedič · **Baza:** Users DB
 
-**Kaj počne:** registracija in prijava uporabnikov, izdaja JWT žetonov, upravljanje profila in vlog (igralec / admin).
+**Kaj počne:** upravljanje uporabniških profilov, vlog (igralec / admin), blokad in vabil; v brskalniku se za prijavo in izdajo žetonov JWT uporablja Supabase Auth (`POST /auth/register` služi domenski registraciji oz. sinhronizaciji računa).
 
 **Podatki:** `users (id, username, email, password_hash, role, created_at, is_banned)`
 
@@ -45,7 +46,9 @@ Vsaka storitev ima poleg naštetih poti še `GET /health` (stanje storitve in ba
 | DELETE | `/users/me` | Izbris računa | igralec |
 | GET | `/users/{id}` | Javni profil (uporabniško ime) — npr. za prikaz na lestvici | javno |
 | GET | `/users` | Seznam uporabnikov (iskanje, strani) | admin / interno |
-| PATCH | `/users/{id}` | Sprememba vloge ali blokada uporabnika | admin / interno |
+| PUT | `/users/{id}/profile` | Zamenjava profilnih podatkov uporabnika | igralec / interno |
+| PUT | `/users/{id}/sync` | Sinhronizacija zunanjega uporabnika (Supabase) v lokalno bazo | interno (Gateway) |
+| PUT | `/users/{id}/status` | Blokada ali odblokada uporabnika | admin / interno |
 
 ---
 
@@ -153,13 +156,13 @@ Začetna živila (~150) so v datoteki seed, ki je bila enkrat ustvarjena iz USDA
 | Metoda | Pot | Opis | Dostop | Kliče |
 |---|---|---|---|---|
 | GET | `/admin/dashboard` | Povzetek: št. uporabnikov, iger, živil | admin | Users, Stats, Food Catalog |
-| POST | `/admin/foods/import` | Sproži uvoz živil iz USDA | admin | Food Catalog |
-| PATCH | `/admin/foods/{id}` | Uredi ali skrij živilo | admin | Food Catalog |
-| GET | `/admin/users` | Seznam uporabnikov | admin | Users |
-| PATCH | `/admin/users/{id}` | Blokada uporabnika / sprememba vloge | admin | Users |
-| DELETE | `/admin/results/{id}` | Odstrani sporen rezultat | admin | Leaderboard & Stats |
-| PUT | `/admin/daily-challenge/{date}` | Nastavi dnevni izziv za izbrani dan | admin | Game Engine |
 | GET | `/admin/audit-log` | Pregled vseh administratorskih akcij | admin | — |
+| POST | `/admin/foods/import` | Sproži uvoz živil iz USDA | admin | Food Catalog |
+| POST | `/admin/foods` | Ročno dodajanje novega živila | admin | Food Catalog |
+| PUT | `/admin/users/{id}/status` | Blokada ali odblokada uporabnika | admin | Users |
+| PUT | `/admin/daily-challenge/{date}` | Nastavi dnevni izziv za izbrani dan | admin | Game Engine |
+| DELETE | `/admin/results/{id}` | Odstrani sporen rezultat | admin | Leaderboard & Stats |
+| DELETE | `/admin/users/{id}` | Izbris uporabniškega računa | admin | Users |
 
 ---
 
@@ -167,7 +170,7 @@ Začetna živila (~150) so v datoteki seed, ki je bila enkrat ustvarjena iz USDA
 
 **Razvija:** Jan Ančevski
 
-**Kaj počne:** uporabniški vmesnik v brskalniku. Kliče **samo API Gateway**.
+**Kaj počne:** uporabniški vmesnik v brskalniku (React + TypeScript + TailwindCSS). Prijava in registracija potekata prek **Supabase Auth**, vse ostale zahteve pa gredo prek **API Gatewaya** z glavo `Authorization: Bearer <token>`.
 
 Zasloni:
 

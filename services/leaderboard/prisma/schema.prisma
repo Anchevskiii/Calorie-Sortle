@@ -1,0 +1,53 @@
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "cjs"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum GameMode {
+  classic
+  timed
+  daily
+
+  @@map("game_mode")
+}
+
+model Result {
+  id            String        @id @default(uuid()) @db.Uuid
+  gameId        String        @unique @map("game_id") @db.Uuid
+  userId        String        @map("user_id") @db.VarChar(64)
+  username      String        @db.VarChar(50)
+  mode          GameMode
+  score         Int
+  playedAt      DateTime      @map("played_at") @db.Timestamptz(3)
+  challengeDate DateTime?     @map("challenge_date") @db.Date
+  submission    String        @map("submission_hash") @db.Char(64)
+  rounds        ResultRound[]
+
+  @@map("results")
+}
+
+model ResultRound {
+  resultId         String  @map("result_id") @db.Uuid
+  result           Result  @relation(fields: [resultId], references: [id], onDelete: Cascade)
+  position         Int
+  criterion        String
+  correct          Boolean
+  shownFoodIds     Int[]   @map("shown_food_ids")
+  misplacedFoodIds Int[]   @map("misplaced_food_ids")
+
+  @@id([resultId, position])
+  @@map("result_rounds")
+}
+
+model SeedVersion {
+  version   Int      @id
+  appliedAt DateTime @default(now()) @map("applied_at") @db.Timestamptz(3)
+
+  @@map("seed_versions")
+}

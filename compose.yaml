@@ -9,6 +9,12 @@ services:
       PORT: 3000
       ACCOUNT_URL: http://account:3000
       LEADERBOARD_URL: http://leaderboard:3000
+      FOOD_CATALOG_URL: http://food-catalog:3000
+      GAME_ENGINE_URL: http://game-engine:3000
+      ADMIN_URL: http://admin:3000
+      CORS_ORIGIN: "${CORS_ORIGIN:-http://localhost:5173}"
+      SUPABASE_URL: "${SUPABASE_URL:-}"
+      SUPABASE_JWT_SECRET: "${SUPABASE_JWT_SECRET:-}"
   account:
     build:
       context: .
@@ -40,7 +46,9 @@ services:
       dockerfile: services/leaderboard/Dockerfile
     environment:
       PORT: 3000
-      DATABASE_URL: "postgresql://leaderboard:${LEADERBOARD_DB_PASSWORD:-leaderboard_local}@leaderboard-db:5432/leaderboard?connection_limit=5"
+      DATABASE_URL: "postgresql://leaderboard:${LEADERBOARD_DB_PASSWORD:-leaderboard_local}@leaderboard-db:5432/leaderboard"
+      DB_POOL_MAX: 5
+      LEADERBOARD_SEED: "${LEADERBOARD_SEED:-true}"
     depends_on:
       leaderboard-db:
         condition: service_healthy
@@ -59,6 +67,109 @@ services:
       timeout: 3s
       retries: 12
 
+  food-catalog:
+    build:
+      context: .
+      dockerfile: services/food-catalog/Dockerfile
+    environment:
+      PORT: 3000
+      DATABASE_URL: "postgresql://food_catalog:${FOOD_CATALOG_DB_PASSWORD:-food_catalog_local}@food-catalog-db:5432/food_catalog"
+      DB_POOL_MAX: 5
+      USDA_API_KEY: "${USDA_API_KEY:-}"
+    depends_on:
+      food-catalog-db:
+        condition: service_healthy
+
+  food-catalog-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: food_catalog
+      POSTGRES_USER: food_catalog
+      POSTGRES_PASSWORD: "${FOOD_CATALOG_DB_PASSWORD:-food_catalog_local}"
+    volumes:
+      - food-catalog-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "food_catalog", "-d", "food_catalog"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  game-engine:
+    build:
+      context: .
+      dockerfile: services/game-engine/Dockerfile
+    environment:
+      PORT: 3000
+      DATABASE_URL: "postgresql://game_engine:${GAME_ENGINE_DB_PASSWORD:-game_engine_local}@game-engine-db:5432/game_engine"
+      DB_POOL_MAX: 5
+      FOOD_CATALOG_URL: http://food-catalog:3000
+      LEADERBOARD_URL: http://leaderboard:3000
+      DAILY_TIMEZONE: Europe/Ljubljana
+    depends_on:
+      game-engine-db:
+        condition: service_healthy
+      food-catalog:
+        condition: service_healthy
+
+  game-engine-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: game_engine
+      POSTGRES_USER: game_engine
+      POSTGRES_PASSWORD: "${GAME_ENGINE_DB_PASSWORD:-game_engine_local}"
+    volumes:
+      - game-engine-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "game_engine", "-d", "game_engine"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  admin:
+    build:
+      context: .
+      dockerfile: services/admin/Dockerfile
+    environment:
+      PORT: 3000
+      DATABASE_URL: "postgresql://admin:${ADMIN_DB_PASSWORD:-admin_local}@admin-db:5432/admin?schema=public&connection_limit=5"
+      ACCOUNT_URL: http://account:3000
+      FOOD_CATALOG_URL: http://food-catalog:3000
+      GAME_ENGINE_URL: http://game-engine:3000
+      LEADERBOARD_URL: http://leaderboard:3000
+    depends_on:
+      admin-db:
+        condition: service_healthy
+
+  admin-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: admin
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: "${ADMIN_DB_PASSWORD:-admin_local}"
+    volumes:
+      - admin-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "admin", "-d", "admin"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+      args:
+        VITE_API_BASE_URL: "${VITE_API_BASE_URL:-/api}"
+        VITE_SUPABASE_URL: "${SUPABASE_URL:-}"
+        VITE_SUPABASE_ANON_KEY: "${SUPABASE_ANON_KEY:-}"
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT:-5173}:8080"
+    depends_on:
+      - api-gateway
+
 volumes:
   account-data:
   leaderboard-data:
+  food-catalog-data:
+  game-engine-data:
+  admin-data:

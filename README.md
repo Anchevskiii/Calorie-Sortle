@@ -24,9 +24,10 @@ Imena map so dogovorjena v [arhitekturi](docs/01-arhitektura.md). Vsaka mapa ima
 | Del | Tehnologija |
 |---|---|
 | Zaledne storitve | TypeScript v skupnem npm workspaceu: **NestJS** in **Fastify** |
-| Frontend | **React** + **Vite** (TypeScript) |
+| Frontend | **React** + **Vite** (TypeScript) + TailwindCSS |
 | Baze | **PostgreSQL 16**, vsaka storitev ima svojo bazo; dostop prek **Prisma 7** |
 | Komunikacija | REST (JSON prek HTTP) |
+| Avtentikacija | **Supabase Auth** (JWT, prijava z e-pošto ali Googlom) |
 | Pakiranje | Docker (`node:22-alpine`, večstopenjska gradnja), skupni Docker Compose |
 | Dokumentacija API | OpenAPI iz kode (`/openapi.json`, Swagger UI na `/docs`) |
 | Testi | Vitest |
@@ -39,7 +40,7 @@ Zaženi Docker Desktop z Linux vsebniki. Za prvi zagon ali po spremembi kode v k
 docker compose up -d --build
 ```
 
-`--build` pred zagonom zgradi slike aplikacij, `-d` pa pusti vsebnike teči v ozadju. Zaženejo se API Gateway, Account, Leaderboard, Food Catalog, Game Engine in njihove baze PostgreSQL. Iz brskalnika je dosegljiv Gateway. [Preveri delovanje](http://localhost:3000/health) · [Odpri Swagger UI](http://localhost:3000/docs)
+`--build` pred zagonom zgradi slike aplikacij, `-d` pa pusti vsebnike teči v ozadju. Zaženejo se API Gateway, vseh 5 domenskih storitev z ločenimi bazami PostgreSQL ter Frontend (`http://localhost:5173`). Iz brskalnika je API dosegljiv prek Gatewaya (`http://localhost:3000`). [Preveri delovanje](http://localhost:3000/health) · [Odpri Swagger UI](http://localhost:3000/docs)
 
 | Ukaz | Kdaj ga uporabiš |
 |---|---|
