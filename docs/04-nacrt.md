@@ -19,7 +19,7 @@ Kaj je narejeno in kaj sledi. Oznaka v oklepaju pove, h kateri nalogi korak spad
 - **Leaderboard**: lestvice in statistika (`GET /leaderboard`, `/stats/…`). Brez njih lestvice, profil in števci v Adminu ne delujejo (N2).
 - **Gostje** lahko gledajo lestvice, njihovi rezultati pa se ne uvrstijo. Kje se izločijo, uskladita Game Engine in Leaderboard (N2).
 - **Iskanje po USDA za admina**: admin vpiše ime živila, vidi zadetke z oznako, ali je živilo že v katalogu, izbere zadetek in vpiše slovensko ime. Food Catalog to že podpira, dodati je treba pot v Adminu in na Gatewayu ter iskalno polje v Frontendu (N2).
-- **Testi**: e2e testi Game Engina, Accounta in Leaderboarda potrebujejo v Vitestu podporo za dekoratorje (SWC) (N2).
+- **Testi**: e2e testi Accounta in Leaderboarda potrebujejo v Vitestu podporo za dekoratorje (SWC), kot jo ima `services/game-engine/vitest.config.ts` (N2).
 - **Preverjanje žetona v vsaki storitvi** pri zaščitenih operacijah, če ga zahteva naloga ([odprta vprašanja](05-odprta-vprasanja.md)) (N3).
 - **Preizkus naloge 3**: lasten in tuj profil, vloga admin, neveljaven in potekel žeton (N3).
 
