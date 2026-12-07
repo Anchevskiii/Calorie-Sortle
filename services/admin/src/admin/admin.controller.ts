@@ -27,6 +27,7 @@ import {
   ImportFoodsDto,
   SetDailyChallengeDto,
   UpdateUserStatusDto,
+  UsdaSearchQueryDto,
 } from './admin.dto';
 import { AdminService } from './admin.service';
 
@@ -47,6 +48,20 @@ export class AdminController {
   @ApiOkResponse({ type: [AuditLogEntryDto] })
   getAuditLog(@Query() query: AuditLogQueryDto): Promise<AuditLogEntryDto[]> {
     return this.adminService.getAuditLog(query);
+  }
+
+  @Get('usda/search')
+  @ApiOperation({ summary: 'Search foods in USDA FoodData Central via Food Catalog' })
+  @ApiOkResponse({ description: 'USDA search results' })
+  searchUsda(@Query() query: UsdaSearchQueryDto): Promise<unknown> {
+    return this.adminService.searchUsda(query);
+  }
+
+  @Get('categories')
+  @ApiOperation({ summary: 'List food categories from Food Catalog' })
+  @ApiOkResponse({ description: 'Food categories' })
+  getCategories(): Promise<unknown> {
+    return this.adminService.getCategories();
   }
 
   @Post('foods/import')

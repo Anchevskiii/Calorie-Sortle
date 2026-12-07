@@ -4,8 +4,10 @@ import {
   CreateFoodPayload,
   DailyChallengeResponse,
   DailyChallengeRoundInput,
+  FoodCategory,
   FoodItem,
   ImportFoodsPayload,
+  UsdaSearchResponse,
   UserStatusUpdateResponse,
 } from '@/interfaces/admin.interface';
 import { apiClient } from '@/services/api.client';
@@ -23,8 +25,23 @@ export const adminService = {
     return data;
   },
 
+  async getCategories(): Promise<FoodCategory[]> {
+    const { data } = await apiClient.get<FoodCategory[]>('/admin/categories');
+    return data;
+  },
+
+  async searchUsda(q: string, page = 1, pageSize = 20): Promise<UsdaSearchResponse> {
+    const { data } = await apiClient.get<UsdaSearchResponse>('/admin/usda/search', {
+      params: { q, page, pageSize },
+      skipErrorToast: true,
+    } as Record<string, unknown>);
+    return data;
+  },
+
   async importFood(payload: ImportFoodsPayload): Promise<FoodItem> {
-    const { data } = await apiClient.post<FoodItem>('/admin/foods/import', payload);
+    const { data } = await apiClient.post<FoodItem>('/admin/foods/import', payload, {
+      skipErrorToast: true,
+    } as Record<string, unknown>);
     return data;
   },
 

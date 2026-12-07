@@ -44,7 +44,10 @@ apiClient.interceptors.request.use(async (config) => {
 apiClient.interceptors.response.use(
   (response) => response,
   (error: AxiosError<ApiErrorPayload>) => {
-    toast.error(extractApiErrorMessage(error));
+    const skipToast = (error.config as { skipErrorToast?: boolean } | undefined)?.skipErrorToast;
+    if (!skipToast) {
+      toast.error(extractApiErrorMessage(error));
+    }
 
     if (error.response?.status === 401) {
       unauthorizedHandler?.();

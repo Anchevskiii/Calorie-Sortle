@@ -10,6 +10,7 @@ import {
   ImportFoodsDto,
   SetDailyChallengeDto,
   UpdateUserStatusDto,
+  UsdaSearchQueryDto,
 } from './admin.dto';
 
 @Injectable()
@@ -62,6 +63,26 @@ export class AdminService {
       orderBy: { createdAt: 'desc' },
       take: limit,
       skip: offset,
+    });
+  }
+
+  async searchUsda(query: UsdaSearchQueryDto): Promise<unknown> {
+    const params = new URLSearchParams({
+      q: query.q,
+      page: String(query.page ?? 1),
+      pageSize: String(query.pageSize ?? 20),
+    });
+
+    return this.client.request({
+      method: 'GET',
+      url: `${this.foodCatalogUrl}/usda/search?${params.toString()}`,
+    });
+  }
+
+  async getCategories(): Promise<unknown> {
+    return this.client.request({
+      method: 'GET',
+      url: `${this.foodCatalogUrl}/categories`,
     });
   }
 

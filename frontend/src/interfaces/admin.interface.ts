@@ -42,6 +42,31 @@ export interface FoodCategory {
   key: string;
   nameSl: string;
   emoji: string;
+  foodCount?: number;
+}
+
+export interface UsdaSearchValues {
+  calories: number | null;
+  protein: number | null;
+  fat: number | null;
+  sugar: number | null;
+  fiber: number | null;
+}
+
+export interface UsdaSearchItem {
+  fdcId: number;
+  description: string;
+  dataType: string;
+  values: UsdaSearchValues;
+  missing: string[];
+  importable: boolean;
+  catalogFood: { id: number; nameSl: string } | null;
+}
+
+export interface UsdaSearchResponse {
+  items: UsdaSearchItem[];
+  page: number;
+  totalHits: number;
 }
 
 export interface FoodItem {

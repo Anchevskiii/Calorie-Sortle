@@ -1,13 +1,21 @@
+import axios from 'axios';
 import { FormEvent, useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Input } from '@/components/ui/Input';
-import { AdminDashboard, AuditLogEntry } from '@/interfaces/admin.interface';
+import {
+  AdminDashboard,
+  AuditLogEntry,
+  FoodCategory,
+  UsdaSearchItem,
+  UsdaSearchResponse,
+} from '@/interfaces/admin.interface';
 import { adminService } from '@/services/admin.service';
 import { CriterionKey } from '@/types/game.type';
-import { CRITERIA } from '@/utils/criteria';
+import { CRITERIA, getCriterionInfo } from '@/utils/criteria';
+import { extractApiErrorMessage } from '@/utils/error';
 import { formatDateTimeSl } from '@/utils/format';
 
 interface RoundDraft {
@@ -15,11 +23,17 @@ interface RoundDraft {
   foodIdsText: string;
 }
 
+const USDA_PAGE_SIZE = 20;
+
 export function AdminPage() {
   const [dashboard, setDashboard] = useState<AdminDashboard | null>(null);
   const [auditLog, setAuditLog] = useState<AuditLogEntry[]>([]);
+  const [categories, setCategories] = useState<FoodCategory[]>([]);
 
-  const [fdcId, setFdcId] = useState('');
+  const [usdaQuery, setUsdaQuery] = useState('');
+  const [usdaSearchResult, setUsdaSearchResult] = useState<UsdaSearchResponse | null>(null);
+  const [usdaLoading, setUsdaLoading] = useState(false);
+  const [selectedUsdaItem, setSelectedUsdaItem] = useState<UsdaSearchItem | null>(null);
   const [importNameSl, setImportNameSl] = useState('');
   const [importCategoryKey, setImportCategoryKey] = useState('fruit');
   const [importEmoji, setImportEmoji] = useState('');
@@ -45,12 +59,14 @@ export function AdminPage() {
 
   const loadOverview = useCallback(async () => {
     try {
-      const [dash, logs] = await Promise.all([
+      const [dash, logs, cats] = await Promise.all([
         adminService.getDashboard(),
         adminService.getAuditLog(20),
+        adminService.getCategories(),
       ]);
       setDashboard(dash);
       setAuditLog(logs);
+      setCategories(cats);
     } catch {
       // Handled by apiClient toast
     }
@@ -60,22 +76,64 @@ export function AdminPage() {
     void loadOverview();
   }, [loadOverview]);
 
+  function handleAdminApiError(error: unknown) {
+    if (axios.isAxiosError(error)) {
+      const status = error.response?.status;
+      if (status === 503 || status === 502) {
+        toast.error('Iskanje po USDA trenutno ni na voljo.');
+        return;
+      }
+      if (status === 409) {
+        toast.error('Živilo ali slovensko ime je že v katalogu.');
+        return;
+      }
+    }
+    toast.error(extractApiErrorMessage(error as Error));
+  }
+
+  async function runUsdaSearch(queryText: string, page: number) {
+    const trimmed = queryText.trim();
+    if (trimmed.length < 2) {
+      toast.error('Vnesite vsaj 2 znaka za iskanje.');
+      return;
+    }
+    setUsdaLoading(true);
+    try {
+      const data = await adminService.searchUsda(trimmed, page, USDA_PAGE_SIZE);
+      setUsdaSearchResult(data);
+    } catch (error) {
+      handleAdminApiError(error);
+    } finally {
+      setUsdaLoading(false);
+    }
+  }
+
+  async function handleUsdaSearchSubmit(e: FormEvent) {
+    e.preventDefault();
+    setSelectedUsdaItem(null);
+    await runUsdaSearch(usdaQuery, 1);
+  }
+
   async function handleImportFood(e: FormEvent) {
     e.preventDefault();
+    if (!selectedUsdaItem) return;
     try {
       await adminService.importFood({
-        fdcId: Number(fdcId),
+        fdcId: selectedUsdaItem.fdcId,
         nameSl: importNameSl,
         categoryKey: importCategoryKey,
         ...(importEmoji.trim() ? { emoji: importEmoji.trim() } : {}),
       });
       toast.success('Živilo iz USDA je bilo uvoženo.');
-      setFdcId('');
+      setSelectedUsdaItem(null);
       setImportNameSl('');
       setImportEmoji('');
       void loadOverview();
-    } catch {
-      // Handled by apiClient
+      if (usdaSearchResult) {
+        await runUsdaSearch(usdaQuery, usdaSearchResult.page);
+      }
+    } catch (error) {
+      handleAdminApiError(error);
     }
   }
 
@@ -200,41 +258,164 @@ export function AdminPage() {
       </div>
 
       <div className="grid gap-6 md:grid-cols-2">
-        <Card title="Uvoz živila iz USDA" subtitle="POST /admin/foods/import">
-          <form onSubmit={handleImportFood} className="space-y-3">
-            <Input
-              label="USDA FDC ID"
-              type="number"
-              min={1}
-              value={fdcId}
-              onChange={(e) => setFdcId(e.target.value)}
-              placeholder="169910"
-              required
-            />
-            <Input
-              label="Slovensko ime"
-              value={importNameSl}
-              onChange={(e) => setImportNameSl(e.target.value)}
-              placeholder="Mango"
-              required
-            />
-            <div className="grid gap-3 sm:grid-cols-2">
+        <Card title="Iskanje in uvoz živila iz USDA" subtitle="GET /admin/usda/search · POST /admin/foods/import">
+          <form onSubmit={handleUsdaSearchSubmit} className="flex items-end gap-2">
+            <div className="flex-1">
               <Input
-                label="Ključ kategorije"
-                value={importCategoryKey}
-                onChange={(e) => setImportCategoryKey(e.target.value)}
-                placeholder="fruit"
+                label="Ime živila (v angleščini)"
+                value={usdaQuery}
+                onChange={(e) => setUsdaQuery(e.target.value)}
+                placeholder="mango"
+                minLength={2}
+                maxLength={100}
                 required
               />
-              <Input
-                label="Emoji (neobvezno)"
-                value={importEmoji}
-                onChange={(e) => setImportEmoji(e.target.value)}
-                placeholder="🥭"
-              />
             </div>
-            <Button type="submit">Uvozi živilo</Button>
+            <Button type="submit" disabled={usdaLoading}>
+              {usdaLoading ? 'Iščem…' : 'Išči'}
+            </Button>
           </form>
+
+          {usdaSearchResult && (
+            <div className="mt-4 space-y-3">
+              {usdaSearchResult.items.length === 0 ? (
+                <EmptyState title="Ni zadetkov" description="Poskusite z drugim angleškim izrazom." />
+              ) : (
+                <>
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-xs">
+                      <thead>
+                        <tr className="border-b border-stone-200 text-stone-500">
+                          <th className="py-2 pr-2 font-medium">Opis</th>
+                          <th className="py-2 pr-2 font-medium">Tip</th>
+                          <th className="py-2 pr-2 font-medium text-right">kcal</th>
+                          <th className="py-2 pr-2 font-medium text-right">Belj.</th>
+                          <th className="py-2 pr-2 font-medium text-right">Mašč.</th>
+                          <th className="py-2 pr-2 font-medium text-right">Sladk.</th>
+                          <th className="py-2 pr-2 font-medium text-right">Vlakn.</th>
+                          <th className="py-2 font-medium">Status</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-stone-100">
+                        {usdaSearchResult.items.map((item) => (
+                          <tr key={item.fdcId}>
+                            <td className="py-2 pr-2 font-medium text-stone-800">{item.description}</td>
+                            <td className="py-2 pr-2 text-stone-500">{item.dataType}</td>
+                            <td className="py-2 pr-2 text-right font-mono">{item.values.calories ?? '—'}</td>
+                            <td className="py-2 pr-2 text-right font-mono">{item.values.protein ?? '—'}</td>
+                            <td className="py-2 pr-2 text-right font-mono">{item.values.fat ?? '—'}</td>
+                            <td className="py-2 pr-2 text-right font-mono">{item.values.sugar ?? '—'}</td>
+                            <td className="py-2 pr-2 text-right font-mono">{item.values.fiber ?? '—'}</td>
+                            <td className="py-2">
+                              {item.catalogFood ? (
+                                <span className="inline-block rounded bg-emerald-50 px-2 py-0.5 text-emerald-700">
+                                  Že v katalogu: {item.catalogFood.nameSl}
+                                </span>
+                              ) : item.missing.length > 0 ? (
+                                <span className="inline-block rounded bg-amber-50 px-2 py-0.5 text-amber-700">
+                                  Manjka: {item.missing.map((k) => getCriterionInfo(k).label).join(', ')}
+                                </span>
+                              ) : (
+                                <Button
+                                  type="button"
+                                  variant="secondary"
+                                  onClick={() => {
+                                    setSelectedUsdaItem(item);
+                                    setImportNameSl('');
+                                    setImportEmoji('');
+                                  }}
+                                >
+                                  Izberi
+                                </Button>
+                              )}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+
+                  <div className="flex items-center justify-between text-xs text-stone-600">
+                    <span>
+                      Stran {usdaSearchResult.page} od{' '}
+                      {Math.max(1, Math.ceil(usdaSearchResult.totalHits / USDA_PAGE_SIZE))} ({usdaSearchResult.totalHits}{' '}
+                      zadetkov)
+                    </span>
+                    <div className="flex gap-2">
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        disabled={usdaLoading || usdaSearchResult.page <= 1}
+                        onClick={() => void runUsdaSearch(usdaQuery, usdaSearchResult.page - 1)}
+                      >
+                        Prejšnja stran
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        disabled={
+                          usdaLoading ||
+                          usdaSearchResult.page * USDA_PAGE_SIZE >= usdaSearchResult.totalHits
+                        }
+                        onClick={() => void runUsdaSearch(usdaQuery, usdaSearchResult.page + 1)}
+                      >
+                        Naslednja stran
+                      </Button>
+                    </div>
+                  </div>
+                </>
+              )}
+            </div>
+          )}
+
+          {selectedUsdaItem && (
+            <form onSubmit={handleImportFood} className="mt-4 space-y-3 border-t border-stone-200 pt-4">
+              <p className="text-xs font-medium text-stone-700">
+                Uvoz izbranega živila: <span className="font-semibold">{selectedUsdaItem.description}</span>
+              </p>
+              <Input label="USDA FDC ID" value={String(selectedUsdaItem.fdcId)} readOnly disabled />
+              <Input
+                label="Slovensko ime"
+                value={importNameSl}
+                onChange={(e) => setImportNameSl(e.target.value)}
+                placeholder="Mango"
+                required
+              />
+              <div className="grid gap-3 sm:grid-cols-2">
+                <label className="block space-y-1">
+                  <span className="block text-sm font-medium text-stone-700">Kategorija</span>
+                  <select
+                    value={importCategoryKey}
+                    onChange={(e) => setImportCategoryKey(e.target.value)}
+                    className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 focus:border-emerald-600 focus:outline-none"
+                    required
+                  >
+                    {categories.length === 0 ? (
+                      <option value="fruit">Sadje</option>
+                    ) : (
+                      categories.map((cat) => (
+                        <option key={cat.key} value={cat.key}>
+                          {cat.nameSl}
+                        </option>
+                      ))
+                    )}
+                  </select>
+                </label>
+                <Input
+                  label="Emoji (neobvezno)"
+                  value={importEmoji}
+                  onChange={(e) => setImportEmoji(e.target.value)}
+                  placeholder="🥭"
+                />
+              </div>
+              <div className="flex gap-2">
+                <Button type="submit">Uvozi živilo</Button>
+                <Button type="button" variant="secondary" onClick={() => setSelectedUsdaItem(null)}>
+                  Prekliči
+                </Button>
+              </div>
+            </form>
+          )}
         </Card>
 
         <Card title="Ročno dodajanje živila" subtitle="POST /admin/foods">
@@ -247,13 +428,25 @@ export function AdminPage() {
                 placeholder="Jabolko"
                 required
               />
-              <Input
-                label="Ključ kategorije"
-                value={foodCategoryKey}
-                onChange={(e) => setFoodCategoryKey(e.target.value)}
-                placeholder="fruit"
-                required
-              />
+              <label className="block space-y-1">
+                <span className="block text-sm font-medium text-stone-700">Kategorija</span>
+                <select
+                  value={foodCategoryKey}
+                  onChange={(e) => setFoodCategoryKey(e.target.value)}
+                  className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 focus:border-emerald-600 focus:outline-none"
+                  required
+                >
+                  {categories.length === 0 ? (
+                    <option value="fruit">Sadje</option>
+                  ) : (
+                    categories.map((cat) => (
+                      <option key={cat.key} value={cat.key}>
+                        {cat.nameSl}
+                      </option>
+                    ))
+                  )}
+                </select>
+              </label>
             </div>
             <div className="grid grid-cols-5 gap-2">
               <Input label="kcal" type="number" step="0.1" value={calories} onChange={(e) => setCalories(e.target.value)} required />

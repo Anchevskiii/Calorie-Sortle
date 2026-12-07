@@ -147,6 +147,8 @@ Zaledje administratorskega vmesnika. Opravila izvede s klici drugih storitev in 
 |---|---|---|---|
 | GET | `/admin/dashboard` | Število uporabnikov, živil in iger | Account `GET /users`, Food Catalog `GET /foods`, Leaderboard `GET /stats/global` |
 | GET | `/admin/audit-log` | Revizijski dnevnik | — |
+| GET | `/admin/usda/search` | Iskanje živil v USDA | Food Catalog `GET /usda/search` |
+| GET | `/admin/categories` | Seznam kategorij živil | Food Catalog `GET /categories` |
 | POST | `/admin/foods/import` | Uvoz živila iz USDA | Food Catalog `POST /foods/import` |
 | POST | `/admin/foods` | Ročni vnos živila | Food Catalog `POST /foods` |
 | PUT | `/admin/users/{id}/status` | Blokada ali odblokada | Account `PUT /users/{id}/status` |
