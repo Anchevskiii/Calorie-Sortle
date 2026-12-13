@@ -1,6 +1,10 @@
 # Beleženje prek RabbitMQ
 
-Predlog za uskladitev pri [nalogi 4](naloge/naloga-4.md). V Compose je pripravljena [konfiguracija RabbitMQ](../rabbitmq/definitions.json). Objavljanje iz storitev in prevzem v Loggerju še sledita. Klici za igro, vključno s pošiljanjem rezultatov, ostanejo na HTTP.
+Predlog za uskladitev pri [nalogi 4](naloge/naloga-4.md). Pripravljeni sta [konfiguracija RabbitMQ](../rabbitmq/definitions.json) in [knjižnica za objavljanje](../packages/logging/README.md). Vključitev v storitve in prevzem v Loggerju še sledita. Klici za igro, vključno s pošiljanjem rezultatov, ostanejo na HTTP.
+
+## Vloga skupne knjižnice
+
+Ko se zapisi več iger prepletajo, jih po `correlationId` povežemo s posamezno zahtevo. [Skupna knjižnica](../packages/logging/README.md) v NestJS in Fastify pripravi enako obliko sporočila in upravlja povezavo z RabbitMQ. Vsaka aplikacija izbere dogodke, ki jih beleži, ter posreduje ID čez meje procesa. [ADR 09](adr/09-sistem-skupno-belezenje.md) pojasnjuje izbiro skupnega paketa in posledice za gradnjo ter dostavo zapisov.
 
 ## Povezava in objava
 

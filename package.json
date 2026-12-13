@@ -2,6 +2,7 @@
   "name": "caloriesort",
   "private": true,
   "workspaces": [
+    "packages/*",
     "frontend",
     "services/*"
   ],

@@ -159,4 +159,5 @@ Podrobni dokumenti so v mapi [docs](docs/README.md), tehnični opis posamezne st
 
 - [01 – Arhitektura](docs/01-arhitektura.md) · [02 – Logika igre](docs/02-logika-igre.md) · [03 – Storitve](docs/03-storitve.md) · [04 – Načrt](docs/04-nacrt.md)
 - [05 – Odprta vprašanja](docs/05-odprta-vprasanja.md) · [06 – API-poti v NestJS](docs/06-nestjs-api.md)
+- [07 – Beleženje prek RabbitMQ](docs/07-belezenje.md) · [Zakaj skupna knjižnica](docs/adr/09-sistem-skupno-belezenje.md) · [Uporaba paketa](packages/logging/README.md)
 - [Arhitekturne odločitve (ADR)](docs/adr/README.md) · [Navodila za agente](AGENTS.md)
