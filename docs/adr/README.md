@@ -13,3 +13,4 @@
 | [06](06-food-catalog-game-engine-migracije.md) | Migracije in seed ob zagonu vsebnika, brez Prisma CLI v sliki | food-catalog, game-engine |
 | [07](07-game-engine-asinhrono-porocanje.md) | Rezultati Leaderboardu asinhrono, s ponovnimi poskusi | game-engine |
 | [08](08-sistem-supabase-auth.md) | Avtentikacija s Supabase Auth, žeton preveri Gateway | sistem |
+| [09](09-sistem-skupno-belezenje.md) | Skupna knjižnica za beleženje v NestJS in Fastify | sistem |
