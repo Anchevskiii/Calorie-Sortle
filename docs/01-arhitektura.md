@@ -2,7 +2,7 @@
 
 V enem repozitoriju uporabljamo npm workspaces za skupne knjižnice v `packages/*`, `frontend/` in `services/*`. Koren ima zaseben `package.json`, en `package-lock.json` in skupne stroge nastavitve v `tsconfig.base.json`. Vsaka aplikacija ima svoj `package.json`, skripte, odvisnosti, teste in TypeScript konfiguracijo za svoje izvajalno okolje. Docker slike gradimo iz korenskega konteksta z Dockerfilom iz mape aplikacije, da je pri gradnji na voljo skupni zaklep odvisnosti.
 
-Account, Leaderboard, Admin, Game Engine in API Gateway so v NestJS, Food Catalog pa v Fastify, ki je tretje ogrodje skupine ([ADR 03](adr/03-food-catalog-game-engine-ogrodja.md)). Vsaka aplikacija posluša na svojem HTTP-strežniku v svojem vsebniku. Frontend ima sedmi aplikacijski vsebnik. React s TypeScriptom uporabimo za uporabniški vmesnik, Vite za razvojni strežnik in gradnjo spletnih datotek. Brskalnik dostopa do podatkov prek Gatewaya.
+Account, Leaderboard, Admin, Game Engine in API Gateway so v NestJS, Food Catalog in Logger pa v Fastify, ki je tretje ogrodje skupine ([ADR 03](adr/03-food-catalog-game-engine-ogrodja.md)). Vsaka aplikacija posluša na svojem HTTP-strežniku v svojem vsebniku. Frontend ima sedmi aplikacijski vsebnik. React s TypeScriptom uporabimo za uporabniški vmesnik, Vite za razvojni strežnik in gradnjo spletnih datotek. Brskalnik dostopa do podatkov prek Gatewaya.
 
 | Ime v Compose | Lastnik | Odgovornost in povezave |
 |---|---|---|
@@ -14,6 +14,7 @@ Account, Leaderboard, Admin, Game Engine in API Gateway so v NestJS, Food Catalo
 | `admin` | Jan Ančevski | Kliče interne operacije storitev ter beleži administratorske posege v svojo bazo. |
 | `frontend` | Jan Ančevski | Brskalnik kliče javne poti prek Gatewaya. |
 | `rabbitmq` | Miha Govedič | Sporočilni posrednik s trajno vrsto za dnevniške zapise. |
+| `logger` | Nika Varoščić | Ob klicu `POST /logs` prenese zapise iz vrste RabbitMQ v svojo bazo, jih vrne za izbrane dneve in izbriše ([naloga 4](naloge/naloga-4.md)). Ni za Gatewayem. |
 
 Za pet domenskih storitev velja zahteva po lastni bazi in operacijah iz [naloge 2](naloge/naloga-2.md). Gateway je dodatna vstopna komponenta. Vsak član opredeli operacije svojih storitev in z drugim članom preveri vsaj en skupni tok.
 

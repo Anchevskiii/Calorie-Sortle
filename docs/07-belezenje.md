@@ -89,7 +89,7 @@ sequenceDiagram
 | Klic | Učinek |
 |---|---|
 | `POST /logs` | Ob klicu prevzema zapise do prazne vrste. Vsak zapis potrdi v RabbitMQ šele po uspešnem zapisu v lastno bazo. |
-| `GET /logs/{datumOd}/{datumDo}` | Vrne zapise po času prenosa v bazo (`importedAt`), ki ga Logger hrani poleg izvornega `timestamp`. |
+| `GET /logs/{datumOd}/{datumDo}` | Vrne zapise po času prenosa v bazo (`importedAt`), ki ga Logger hrani poleg izvornega `timestamp`. Datuma sta v obliki `YYYY-MM-DD` (UTC), oba dneva sta vključena. Zapisi so razvrščeni po `timestamp`. |
 | `DELETE /logs` | Izbriše samo zapise v Loggerjevi bazi. Čakajoča sporočila ostanejo v vrsti. |
 
 Logger med klici ne prazni vrste. Ob napaki baze vrne nepotrjen zapis v vrsto in prekine prenos. Ob ponovni dostavi že shranjenega `messageId` potrdi prevzem brez podvajanja. Po `correlationId` ne odstranjuje dvojnikov, saj si ga deli več zapisov.
