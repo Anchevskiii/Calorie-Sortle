@@ -42,12 +42,15 @@ Compose ob zagonu Gatewaya zažene tudi RabbitMQ in počaka na stanje `healthy`.
 
 Pri lokalnem zagonu brez spremenljivk RabbitMQ Gateway izpiše zapis JSON na standardni izhod. Za objavo nastavi `RABBITMQ_USER`, `RABBITMQ_PASSWORD` in `RABBITMQ_PORT` v okolju procesa. Privzeti `RABBITMQ_HOST` je `localhost`. Nepopolna konfiguracija prepreči zagon.
 
-Beleženje posameznih zahtev HTTP in posredovanje glave `X-Correlation-ID` sta [naslednja koraka](../../docs/07-belezenje.md).
+Gateway pred preverjanjem prijave prebere `X-Correlation-ID`. Eno vrednost v obliki UUID ohrani, pri manjkajoči, ponovljeni ali neveljavni glavi pa ustvari UUID v4. ID je na voljo prek `currentCorrelationId()` med obdelavo zahteve in v glavi odgovora tudi ob napaki. CORS omogoča pošiljanje in branje glave v brskalniku.
+
+Gateway posreduje izbrani ID pri vsakem internem klicu. Pri prvem branju profila imata `PUT /users/{id}/sync` in `GET /users/{id}` isti ID. Ko je uporabnik že v predpomnilniku, Gateway sinhronizacijo preskoči in za branje profila uporabi ID trenutne zahteve. [Beleženje zahtev HTTP](../../docs/07-belezenje.md) še sledi.
 
 ## Zgradba
 
 | Datoteka | Vsebina |
 |---|---|
+| `src/logging/correlation.middleware.ts` | izbira ID-ja zahteve in nastavitev glave odgovora |
 | `src/proxy/route-table.ts` | seznam dovoljenih poti, storitev in dostop |
 | `src/proxy/proxy.controller.ts` | preverjanje dostopa in glave za storitve |
 | `src/proxy/proxy.service.ts` | posredovanje zahteve |

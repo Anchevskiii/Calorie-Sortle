@@ -3,6 +3,7 @@ import {
   GatewayTimeoutException,
   Injectable,
 } from '@nestjs/common';
+import { correlationHeaders } from '../logging/correlation-headers';
 import { ServiceKey } from './route-table';
 
 export interface ProxyForwardResult {
@@ -36,6 +37,7 @@ export class ProxyService {
     const headers: Record<string, string> = {
       Accept: 'application/json',
       ...forwardedHeaders,
+      ...correlationHeaders(),
     };
 
     const hasBody = method !== 'GET' && method !== 'HEAD' && body !== undefined && body !== null;

@@ -4,6 +4,7 @@ import {
   GatewayTimeoutException,
   Injectable,
 } from '@nestjs/common';
+import { correlationHeaders } from '../logging/correlation-headers';
 import { VerifiedUser } from './jwt-verifier.service';
 
 interface CachedSyncState {
@@ -36,7 +37,11 @@ export class UserSyncService {
     try {
       response = await fetch(`${this.accountUrl}/users/${encodeURIComponent(user.id)}/sync`, {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+          ...correlationHeaders(),
+        },
         body: JSON.stringify({
           username: user.username,
           email: user.email,
