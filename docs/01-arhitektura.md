@@ -13,10 +13,11 @@ Account, Leaderboard, Admin, Game Engine in API Gateway so v NestJS, Food Catalo
 | `food-catalog` | Nika Varoščić | Hrani katalog 150+ živil z vrednostmi petih kriterijev in Game Engineu izbira živila za rundo izbrane težavnosti. Baza naj ne bo javna, prek Gatewaya je mišljen samo seznam kriterijev ([odprta vprašanja](05-odprta-vprasanja.md)). Admin išče po USDA, uvaža in ureja živila. |
 | `admin` | Jan Ančevski | Kliče interne operacije storitev ter beleži administratorske posege v svojo bazo. |
 | `frontend` | Jan Ančevski | Brskalnik kliče javne poti prek Gatewaya. |
+| `rabbitmq` | Miha Govedič | Sporočilni posrednik s trajno vrsto za dnevniške zapise. |
 
 Za pet domenskih storitev velja zahteva po lastni bazi in operacijah iz [naloge 2](naloge/naloga-2.md). Gateway je dodatna vstopna komponenta. Vsak član opredeli operacije svojih storitev in z drugim članom preveri vsaj en skupni tok.
 
-Game Engine po zaključku igre pokliče interni `POST /results` prek HTTP. Ponovljena zahteva za isto igro ohrani en sam rezultat. Dogovor o podatkih je v [opisu storitev](03-storitve.md#leaderboard--stats). Prihodnjo komunikacijo z dogodki bomo razčistili v [odprtih vprašanjih](05-odprta-vprasanja.md).
+Game Engine po zaključku igre pokliče interni `POST /results` prek HTTP. Ponovljena zahteva za isto igro ohrani en sam rezultat. Dogovor o podatkih je v [opisu storitev](03-storitve.md#leaderboard--stats). RabbitMQ je pri nalogi 4 namenjen [beleženju dogodkov](#rabbitmq-in-beleženje).
 
 ## Shema arhitekture
 
@@ -60,11 +61,44 @@ flowchart LR
 - Črtkana puščica = klic zunanjega API-ja prek adapterja v Food Catalog storitvi.
 - Zaradi preglednosti klici med storitvami (npr. Game Engine → Food Catalog) niso narisani v shemi, ampak so navedeni v spodnji tabeli.
 
+## RabbitMQ in beleženje
+
+V Compose so že pripravljeni izmenjevalnik, vrsta in povezava med njima. Shema prikazuje načrtovani tok sporočil po vključitvi šestih pošiljateljev in Loggerja.
+
+```mermaid
+flowchart LR
+    subgraph P["Pošiljatelji"]
+        GW["API Gateway"]
+        AC["Account"]
+        LB["Leaderboard"]
+        GE["Game Engine"]
+        FC["Food Catalog"]
+        AD["Admin"]
+    end
+    subgraph MQ["RabbitMQ"]
+        X["Izmenjevalnik fanout<br/>caloriesort.logs"]
+        Q[["Trajna vrsta<br/>caloriesort.logs.queue"]]
+        X -->|binding| Q
+    end
+    GW --> X
+    AC --> X
+    LB --> X
+    GE --> X
+    FC --> X
+    AD --> X
+    Q -->|prevzem| L["Logger"]
+    L --> DB[("Baza Loggerja")]
+```
+
+Puščice kažejo smer prenosa zapisa. Vsak pošiljatelj prek AMQP objavi sporočilo JSON. Izmenjevalnik tipa `fanout` ga pošlje v vsako povezano vrsto. V [naši konfiguraciji](../rabbitmq/definitions.json) je povezana ena vrsta, zato zapisi vseh storitev čakajo skupaj. Logger jih prevzame ob klicu `POST /logs`.
+
+Podrobna diagrama prikazujeta [sledenje zahtevi skozi tri storitve](07-belezenje.md#sledenje-zahtevi) in [prevzem s potrditvijo zapisa](07-belezenje.md#prevzem-v-loggerju).
+
 ## Povezave med storitvami
 
 | Klicatelj | Kliče | Zakaj | Pogodba |
 |---|---|---|---|
-| Gateway | vse storitve | javne poti brskalnika | [API Gateway](03-storitve.md#api-gateway) |
+| Gateway | pet domenskih storitev | javne poti brskalnika | [API Gateway](03-storitve.md#api-gateway) |
 | Game Engine | Food Catalog | živila za rundo, vrednosti za ročni dnevni izziv | [Food Catalog](03-storitve.md#food-catalog) |
 | Game Engine | Leaderboard | končni rezultat igre | [Leaderboard](03-storitve.md#leaderboard--stats) |
 | Admin | Food Catalog, Game Engine, Account, Leaderboard | administratorska opravila | [Admin](03-storitve.md#admin) |
