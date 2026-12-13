@@ -4,6 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { createHash, randomUUID } from 'node:crypto';
+import { AccountLogger } from '../logging/account-logger';
 import { PasswordHasher } from './password-hasher';
 import { UsersRepository } from './users.repository';
 import type { PublicUser, UserRecord } from './user.types';
@@ -45,6 +46,7 @@ export class UsersService {
   constructor(
     private readonly users: UsersRepository,
     private readonly passwordHasher: PasswordHasher,
+    private readonly logger: AccountLogger,
   ) {}
 
   async register(input: RegisterUserInput): Promise<PublicUser> {
@@ -69,6 +71,7 @@ export class UsersService {
       if (!user) {
         throw new ConflictException('Koda vabila ni veljavna, je preklicana ali že porabljena.');
       }
+      this.logger.info('Account registered');
       return { id: user.id, username: user.username };
     } catch (error) {
       if (isUniqueViolation(error)) {
@@ -106,6 +109,7 @@ export class UsersService {
         email,
         role,
       });
+      this.logger.info('External account synchronized');
       return toManagedUser(synced);
     } catch (error) {
       if (isUniqueViolation(error)) {
@@ -118,6 +122,7 @@ export class UsersService {
             email,
             role,
           });
+          this.logger.info('External account synchronized with fallback username');
           return toManagedUser(synced);
         } catch (retryError) {
           if (isUniqueViolation(retryError)) {
@@ -147,6 +152,7 @@ export class UsersService {
       if (!user) {
         throw new NotFoundException('Uporabnik ne obstaja.');
       }
+      this.logger.info('Profile updated');
       return toManagedUser(user);
     } catch (error) {
       if (isUniqueViolation(error)) {
@@ -161,6 +167,7 @@ export class UsersService {
     if (!user) {
       throw new NotFoundException('Uporabnik ne obstaja.');
     }
+    this.logger.info(isBanned ? 'Account blocked' : 'Account unblocked');
     return toManagedUser(user);
   }
 
@@ -168,5 +175,6 @@ export class UsersService {
     if (!(await this.users.delete(id))) {
       throw new NotFoundException('Uporabnik ne obstaja.');
     }
+    this.logger.info('Account deleted');
   }
 }

@@ -17,13 +17,14 @@ Kaj je narejeno in kaj sledi. Oznaka v oklepaju pove, h kateri nalogi korak spad
 - **[Skupna knjižnica za beleženje](../packages/logging/README.md)** s sledenjem zahtevam, objavo prek AMQP in ponovno povezavo (N4).
 - **[Logger](../services/logger/README.md)** prenese zapise iz vrste v svojo bazo, jih vrne za izbrane dneve in izbriše (N4).
 - **Beleženje v Gatewayu, Food Catalogu in Game Engineu**: vsaka zahteva se zabeleži z `X-Correlation-ID`. Gateway ID ustvari, Game Engine ga posreduje Food Catalogu in Leaderboardu. Ena igra prek Gatewaya da v Loggerju zapise vseh treh storitev z istim ID-jem (N4).
+- **Account** ohrani ID zahteve ter beleži klice HTTP in spremembe računov in vabil (N4). Testi Vitest uporabljajo SWC za dekoratorje NestJS.
 
 ## Sledi
 
-- **Beleženje v Accountu, Leaderboardu in Adminu** (N4). Admin mora ID posredovati vsem storitvam, ki jih kliče. Nato skupni preizkus po [pogodbi](07-belezenje.md#skupinski-preizkus).
+- **Beleženje v Leaderboardu in Adminu** (N4). Admin mora ID posredovati vsem storitvam, ki jih kliče. Nato skupni preizkus po [pogodbi](07-belezenje.md#skupinski-preizkus).
 - **Leaderboard**: lestvice in statistika (`GET /leaderboard`, `/stats/…`). Brez njih lestvice, profil in števci v Adminu ne delujejo (N2).
 - **Gostje** lahko gledajo lestvice, njihovi rezultati pa se ne uvrstijo. Kje se izločijo, uskladita Game Engine in Leaderboard (N2).
-- **Testi**: e2e testi Accounta in Leaderboarda potrebujejo v Vitestu podporo za dekoratorje (SWC), kot jo ima `services/game-engine/vitest.config.ts` (N2).
+- **Testi**: e2e testi Leaderboarda potrebujejo v Vitestu podporo za dekoratorje (SWC), kot jo ima `services/game-engine/vitest.config.ts` (N2).
 - **Preverjanje žetona v vsaki storitvi** pri zaščitenih operacijah, če ga zahteva naloga ([odprta vprašanja](05-odprta-vprasanja.md)) (N3).
 - **Preizkus naloge 3**: lasten in tuj profil, vloga admin, neveljaven in potekel žeton (N3).
 
