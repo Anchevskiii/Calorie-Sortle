@@ -162,6 +162,22 @@ Zaledje administratorskega vmesnika. Opravila izvede s klici drugih storitev in 
 | DELETE | `/admin/results/{id}` | Odstrani sporen rezultat | Leaderboard `DELETE /results/{id}` |
 | DELETE | `/admin/users/{id}` | Izbris računa | Account `DELETE /users/{id}` |
 
+## Logger
+
+**Razvija:** Nika Varoščić · **Ogrodje:** Fastify · **Baza:** `logs (id, message_id, timestamp, level, service, correlation_id, message, method, url, status_code, duration_ms, raw, imported_at)`
+
+Ob klicu prenese zapise vseh storitev iz vrste `caloriesort.logs.queue` v svojo bazo ([naloga 4](naloge/naloga-4.md), [pogodba](07-belezenje.md#prevzem-v-loggerju)). **Ni za Gatewayem:** dosegljiv je v omrežju Compose in na gostitelju na `localhost:3010` (`LOGGER_PORT`). Zapisi vsebujejo notranje URL-je, `DELETE` pa izbriše vse, zato poti ne izpostavimo igralcem.
+
+| Metoda | Pot | Opis | Odgovor |
+|---|---|---|---|
+| POST | `/logs` | Prevzame vse zapise iz vrste. Vsakega potrdi šele po vpisu v bazo. | `{ transferred }`, `503` ob nedosegljivem RabbitMQ ali napaki baze |
+| GET | `/logs/{datumOd}/{datumDo}` | Zapisi, preneseni med dnevoma, npr. `/logs/2026-12-01/2026-12-13`. Datuma sta v UTC, oba dneva sta vključena. Razvrščeni so po času dogodka (`timestamp`). | seznam zapisov, `400` za neobstoječ datum ali `datumOd` po `datumDo` |
+| DELETE | `/logs` | Izbriše vse shranjene zapise. Sporočila, ki še čakajo v RabbitMQ, ostanejo v vrsti. | `{ deleted }` |
+
+- **Dvojniki:** `message_id` je enoličen. Če RabbitMQ isto sporočilo dostavi dvakrat, ostane en zapis. Zapisi z istim `correlationId` so pričakovani in ostanejo vsi.
+- **Neveljavno sporočilo** (ni JSON, ne ustreza [shemi](log-entry.schema.json) ali se `correlationId` ne ujema z lastnostjo AMQP): shranimo ga v `raw`, ostala polja so prazna. Tako se ne izgubi in ne obtiči v vrsti.
+- **Napaka baze:** sporočilo vrnemo v vrsto, prenos prekinemo in vrnemo `503`. Naslednji `POST /logs` ga prevzame znova.
+
 ## Frontend
 
 **Razvija:** Jan Ančevski

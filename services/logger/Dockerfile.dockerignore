@@ -1,0 +1,9 @@
+# The build context is the whole repository: send only the files this image needs.
+*
+!package.json
+!package-lock.json
+!tsconfig.base.json
+!services/logger/package.json
+!services/logger/tsconfig.json
+!services/logger/src/
+services/logger/src/**/*.spec.ts
