@@ -15,7 +15,7 @@
 
 Gateway ob vsaki zahtevi sprejme neobvezno glavo `X-Correlation-ID`. Če manjka, se ponovi ali nima oblike UUID, ustvari UUID v4. Izbrani ID vrne v isti glavi tudi ob napaki. Frontend lahko ID prebere iz odgovora brez sprememb obstoječih klicev.
 
-Gateway pošlje isti ID pri sinhronizaciji uporabnika z Accountom in pri posredovanju zahteve ciljni storitvi. Account, Leaderboard, Game Engine, Food Catalog in Admin morajo glavo prebrati za svoje zapise. Game Engine in Admin jo morata posredovati tudi pri nadaljnjih internih klicih.
+Gateway pošlje isti ID pri sinhronizaciji uporabnika z Accountom in pri posredovanju zahteve ciljni storitvi. Account ga uporabi za svoje zapise in vrne v odgovoru. Leaderboard, Game Engine, Food Catalog in Admin morajo glavo še prevzeti. Game Engine in Admin jo morata posredovati tudi pri nadaljnjih internih klicih.
 
 - Posreduje samo spodnje kombinacije metode in poti, vse ostale vrnejo `404`. Nedosegljiva storitev vrne `502`, prekoračen čas `504`.
 - Preveri žeton Supabase in vlogo admin ([ADR 08](adr/08-sistem-supabase-auth.md)). Ob prvem klicu vpiše uporabnika v Account (`PUT /users/{id}/sync`), blokiran uporabnik dobi `403`.

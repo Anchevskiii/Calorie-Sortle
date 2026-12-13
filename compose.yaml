@@ -1,3 +1,10 @@
+# Containers use the broker's internal port regardless of the host mapping.
+x-rabbitmq-env: &rabbitmq-env
+  RABBITMQ_HOST: rabbitmq
+  RABBITMQ_PORT: 5672
+  RABBITMQ_USER: "${RABBITMQ_USER}"
+  RABBITMQ_PASSWORD: "${RABBITMQ_PASSWORD}"
+
 services:
   api-gateway:
     build:
@@ -15,11 +22,7 @@ services:
       CORS_ORIGIN: "${CORS_ORIGIN:-http://localhost:5173}"
       SUPABASE_URL: "${SUPABASE_URL:-}"
       SUPABASE_JWT_SECRET: "${SUPABASE_JWT_SECRET:-}"
-      # Containers use the broker's internal port regardless of the host mapping.
-      RABBITMQ_HOST: rabbitmq
-      RABBITMQ_PORT: 5672
-      RABBITMQ_USER: "${RABBITMQ_USER}"
-      RABBITMQ_PASSWORD: "${RABBITMQ_PASSWORD}"
+      <<: *rabbitmq-env
     depends_on:
       rabbitmq:
         condition: service_healthy
@@ -31,7 +34,10 @@ services:
     environment:
       PORT: 3000
       DATABASE_URL: "postgresql://account:${ACCOUNT_DB_PASSWORD:-account_local}@account-db:5432/account?connection_limit=5"
+      <<: *rabbitmq-env
     depends_on:
+      rabbitmq:
+        condition: service_healthy
       account-db:
         condition: service_healthy
 

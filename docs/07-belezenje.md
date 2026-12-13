@@ -1,6 +1,6 @@
 # Beleženje prek RabbitMQ
 
-Predlog za uskladitev pri [nalogi 4](naloge/naloga-4.md). [Gateway](../services/api-gateway/README.md#beleženje) prek [skupne knjižnice](../packages/logging/README.md) v [RabbitMQ](../rabbitmq/definitions.json) objavlja zapis ob zagonu in zapise o zahtevah HTTP. Glavo `X-Correlation-ID` posreduje internim storitvam in jo vrne odjemalcu. Vključitev drugih storitev in prevzem v Loggerju še sledita. Klici za igro, vključno s pošiljanjem rezultatov, ostanejo na HTTP.
+Predlog za uskladitev pri [nalogi 4](naloge/naloga-4.md). [Gateway](../services/api-gateway/README.md#beleženje) in [Account](../services/account/README.md#beleženje) prek [skupne knjižnice](../packages/logging/README.md) v [RabbitMQ](../rabbitmq/definitions.json) objavljata zapise ob zagonu in zaključku zahtev HTTP. Gateway posreduje `X-Correlation-ID` internim storitvam. [Preizkus z Accountom](../services/account/README.md#preizkus-z-gatewayem) pokaže, kako po tem ID-ju povežemo zapise obeh storitev. Vključitev drugih storitev in prevzem v Loggerju še sledita. Klici za igro, vključno s pošiljanjem rezultatov, ostanejo na HTTP.
 
 ## Vloga skupne knjižnice
 
