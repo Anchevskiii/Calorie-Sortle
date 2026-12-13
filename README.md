@@ -49,6 +49,12 @@ Pred prvim zagonom kopiraj `.env.example` v `.env` (v Gitu je prezrt) in vpiši 
 | `SUPABASE_URL`, `SUPABASE_ANON_KEY` | prijava v Frontendu in preverjanje žetonov na Gatewayu | deluje samo igra gosta |
 | `USDA_API_KEY` | iskanje in uvoz živil iz USDA | iskanje in uvoz vrneta `503`, igra deluje |
 | `GATEWAY_PORT`, `FRONTEND_PORT` | vrata na gostitelju | `3000` in `5173` |
+| `RABBITMQ_PORT`, `RABBITMQ_MANAGEMENT_PORT` | vrata za AMQP in upravljalni vmesnik na gostitelju | `5672` in `15672` |
+| `RABBITMQ_USER`, `RABBITMQ_PASSWORD` | lokalni uporabnik ob prvi inicializaciji nosilca | `caloriesort` in `rabbitmq_local` |
+
+RabbitMQ se zažene s celotnim okoljem ali samostojno z `docker compose up -d --wait rabbitmq`. Vsebniki se povežejo na `rabbitmq:5672`, lokalne aplikacije na `localhost:5672`. [Upravljalni vmesnik](http://localhost:15672) je dostopen na gostitelju.
+
+Ob zagonu Compose s kavljem `post_start` uvozi [nastavitve za beleženje](rabbitmq/definitions.json). Izmenjevalnik `caloriesort.logs` tipa `fanout` usmeri sporočila v trajno vrsto `caloriesort.logs.queue`. Podatki se ohranijo na nosilcu `rabbitmq-data`.
 
 Zagon posamezne storitve brez Dockerja je opisan v README v njeni mapi.
 

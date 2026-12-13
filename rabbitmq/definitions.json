@@ -1,0 +1,11 @@
+{
+  "exchanges": [
+    { "vhost": "/", "name": "caloriesort.logs", "type": "fanout", "durable": true, "auto_delete": false, "internal": false, "arguments": {} }
+  ],
+  "queues": [
+    { "vhost": "/", "name": "caloriesort.logs.queue", "durable": true, "auto_delete": false, "arguments": {} }
+  ],
+  "bindings": [
+    { "vhost": "/", "source": "caloriesort.logs", "destination": "caloriesort.logs.queue", "destination_type": "queue", "routing_key": "", "arguments": {} }
+  ]
+}
