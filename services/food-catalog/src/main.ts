@@ -1,3 +1,4 @@
+import { Logger } from '@caloriesort/logging';
 import { buildApp } from './app.js';
 import { loadConfig } from './config.js';
 import { createPrisma } from './db.js';
@@ -11,12 +12,19 @@ try {
 
 const config = loadConfig();
 const prisma = createPrisma(config.databaseUrl, config.dbPoolMax);
+// Publishes logs to RabbitMQ (shared package, reads RABBITMQ_HOST, _PORT, _USER and _PASSWORD).
+// If RabbitMQ is down, the service keeps working and the package keeps reconnecting.
+const logger = new Logger('food-catalog');
 const app = await buildApp({
   prisma,
   usda: new UsdaClient(config.usdaApiKey),
+  logger,
   fastify: { logger: { level: config.logLevel } },
 });
-app.addHook('onClose', async () => prisma.$disconnect());
+app.addHook('onClose', async () => {
+  await logger.close(); // waits for logs that are still being published
+  await prisma.$disconnect();
+});
 
 // Close the server and database connections cleanly when Docker stops the container.
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
@@ -29,6 +37,7 @@ for (const signal of ['SIGINT', 'SIGTERM'] as const) {
 
 try {
   await app.listen({ host: config.host, port: config.port });
+  logger.info('Food Catalog started');
 } catch (err) {
   app.log.error(err);
   process.exit(1);
