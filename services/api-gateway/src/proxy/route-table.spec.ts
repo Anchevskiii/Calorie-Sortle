@@ -40,4 +40,16 @@ describe('matchGatewayRoute', () => {
     assert.equal(stats?.access, 'player');
     assert.equal(stats?.ownerUserId, 'user-42');
   });
+
+  it('routes admin USDA search and categories to admin service with admin access', () => {
+    const usdaSearch = matchGatewayRoute('GET', '/api/admin/usda/search');
+    assert.equal(usdaSearch?.service, 'admin');
+    assert.equal(usdaSearch?.access, 'admin');
+    assert.equal(usdaSearch?.targetPath, '/admin/usda/search');
+
+    const categories = matchGatewayRoute('GET', '/api/admin/categories');
+    assert.equal(categories?.service, 'admin');
+    assert.equal(categories?.access, 'admin');
+    assert.equal(categories?.targetPath, '/admin/categories');
+  });
 });

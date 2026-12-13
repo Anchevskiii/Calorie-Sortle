@@ -1,6 +1,6 @@
 #!/bin/sh
 # Start-up order agreed in docs/lokalno.md: wait for the database, apply migrations,
-# run the seeder, then start the HTTP server. If a step fails, the container stops with an error.
+# then start the HTTP server. If a step fails, the container stops with an error.
 set -e
 
 attempt=1
@@ -15,8 +15,6 @@ until node dist/migrate/run.js; do
   attempt=$((attempt + 1))
   sleep 2
 done
-
-node dist/seed/run.js
 
 # exec: the server replaces the shell, so it receives SIGTERM from Docker and can shut down cleanly.
 exec node dist/main.js

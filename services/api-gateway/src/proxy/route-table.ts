@@ -135,7 +135,7 @@ const ROUTE_RULES: RouteRule[] = [
   // Admin Service
   {
     methods: ['GET'],
-    pattern: /^\/admin\/(dashboard|audit-log)$/,
+    pattern: /^\/admin\/(dashboard|audit-log|usda\/search|categories)$/,
     service: 'admin',
     access: 'admin',
   },

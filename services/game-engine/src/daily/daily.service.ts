@@ -1,9 +1,8 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
-import { FoodCatalogClient, NotEnoughFoodsError } from '../clients/food-catalog.client.js';
+import { FoodCatalogClient, NotEnoughFoodsError, type CatalogSample, type SampleRequest } from '../clients/food-catalog.client.js';
 import { Clock } from '../common/clock.js';
 import type { CurrentUserInfo } from '../common/current-user.js';
 import { dayInTimeZone } from '../common/dates.js';
-import { AppConfig } from '../config.js';
 import type { NewRound, StoredDailyRound, StoredFood } from '../games/round-types.js';
 import { CRITERION_KEYS, criterionInfo, type CriterionKey } from '../rules/criteria.js';
 import { classifyDifficulty, dailyDifficulty, minAdjacentGap } from '../rules/difficulty.js';
@@ -26,12 +25,11 @@ export class DailyService {
     private readonly foodCatalog: FoodCatalogClient,
     private readonly settings: SettingsService,
     private readonly clock: Clock,
-    private readonly config: AppConfig,
   ) {}
 
-  /** Today in the configured time zone (Europe/Ljubljana). */
+  /** Today in Slovenia: the daily challenge changes at midnight Ljubljana time. */
   today(): string {
-    return dayInTimeZone(this.clock.now(), this.config.dailyTimeZone);
+    return dayInTimeZone(this.clock.now(), 'Europe/Ljubljana');
   }
 
   async getOrCreate(day: string): Promise<DailyChallengeRow> {
@@ -133,18 +131,27 @@ export class DailyService {
     const rounds: StoredDailyRound[] = [];
 
     for (const [i, criterion] of criteria.entries()) {
-      const difficulty = dailyDifficulty(i + 1);
-      const request = { criterion, difficulty, count: roundSize };
-      const sample = await this.foodCatalog
-        .sample({ ...request, excludeIds: used })
-        .catch((err) => (err instanceof NotEnoughFoodsError ? this.foodCatalog.sample({ ...request, excludeIds: [] }) : Promise.reject(err)))
-        .catch((err) => {
-          if (err instanceof NotEnoughFoodsError) throw new ServiceUnavailableException('Not enough foods in the catalog for the daily challenge');
-          throw err;
-        });
+      const sample = await this.sampleRound({ criterion, difficulty: dailyDifficulty(i + 1), count: roundSize }, used);
       used.push(...sample.foods.map((f) => f.id));
       rounds.push({ criterion, difficulty: sample.difficulty, foods: sample.foods.map(({ id, nameSl, emoji, imageUrl, value }) => ({ id, nameSl, emoji, imageUrl, value })) });
     }
     return rounds;
+  }
+
+  /** Foods from earlier rounds are not repeated, unless too few are left: then repeats are allowed (D21). */
+  private async sampleRound(request: Omit<SampleRequest, 'excludeIds'>, used: number[]): Promise<CatalogSample> {
+    try {
+      return await this.foodCatalog.sample({ ...request, excludeIds: used });
+    } catch (err) {
+      if (!(err instanceof NotEnoughFoodsError)) throw err;
+    }
+    try {
+      return await this.foodCatalog.sample({ ...request, excludeIds: [] });
+    } catch (err) {
+      if (err instanceof NotEnoughFoodsError) {
+        throw new ServiceUnavailableException('Not enough foods in the catalog for the daily challenge');
+      }
+      throw err;
+    }
   }
 }

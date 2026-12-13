@@ -1,4 +1,5 @@
 import { Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
+import { correlationHeader } from '../common/logging.js';
 import { AppConfig } from '../config.js';
 import type { Difficulty } from '../rules/settings.js';
 
@@ -71,7 +72,10 @@ export class HttpFoodCatalogClient extends FoodCatalogClient {
   private async get<T>(path: string): Promise<T> {
     let res: Response;
     try {
-      res = await fetch(`${this.config.foodCatalogUrl}${path}`, { signal: AbortSignal.timeout(5000) });
+      res = await fetch(`${this.config.foodCatalogUrl}${path}`, {
+        headers: correlationHeader(),
+        signal: AbortSignal.timeout(5000),
+      });
     } catch (err) {
       this.logger.warn(`Food Catalog did not answer: ${(err as Error).message}`);
       throw new ServiceUnavailableException('Food Catalog is not available');

@@ -213,3 +213,27 @@ export class AuditLogEntryDto {
   @ApiProperty()
   createdAt!: Date;
 }
+
+export class UsdaSearchQueryDto {
+  @ApiProperty({ example: 'mango', minLength: 2, maxLength: 100 })
+  @IsString()
+  @MinLength(2)
+  @MaxLength(100)
+  q!: string;
+
+  @ApiPropertyOptional({ example: 1, minimum: 1, maximum: 50, default: 1 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(50)
+  page?: number;
+
+  @ApiPropertyOptional({ example: 20, minimum: 1, maximum: 50, default: 20 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(50)
+  pageSize?: number;
+}

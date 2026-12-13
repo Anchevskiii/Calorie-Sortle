@@ -18,21 +18,16 @@ export interface SampleCandidate {
   value: number;
 }
 
-export interface DifficultyThresholds {
-  /** Smallest gap (inclusive) for an easy round, e.g. 0.4 = 40 %. */
-  easyMinGap: number;
-  /** Smallest gap (inclusive) for a medium round. Anything below is hard. */
-  mediumMinGap: number;
-}
-
-export const DEFAULT_THRESHOLDS: DifficultyThresholds = { easyMinGap: 0.4, mediumMinGap: 0.15 };
+/** Smallest gap (inclusive) for an easy round: 40 %. */
+const EASY_MIN_GAP = 0.4;
+/** Smallest gap (inclusive) for a medium round: 15 %. Anything below is hard. */
+const MEDIUM_MIN_GAP = 0.15;
+/** How many random picks to try before settling for the closest difficulty. */
+const MAX_ATTEMPTS = 200;
 
 export interface SampleOptions {
-  thresholds?: DifficultyThresholds;
   /** Random number generator returning [0, 1). Injected so tests are repeatable. */
   random?: () => number;
-  /** How many random picks to try before settling for the closest difficulty. */
-  maxAttempts?: number;
 }
 
 export interface SampleResult {
@@ -74,9 +69,9 @@ export function minAdjacentGap(values: readonly number[]): number {
   return min;
 }
 
-export function classifyDifficulty(gap: number, thresholds: DifficultyThresholds = DEFAULT_THRESHOLDS): Difficulty {
-  if (gap >= thresholds.easyMinGap) return 'easy';
-  if (gap >= thresholds.mediumMinGap) return 'medium';
+export function classifyDifficulty(gap: number): Difficulty {
+  if (gap >= EASY_MIN_GAP) return 'easy';
+  if (gap >= MEDIUM_MIN_GAP) return 'medium';
   return 'hard';
 }
 
@@ -84,7 +79,7 @@ export function classifyDifficulty(gap: number, thresholds: DifficultyThresholds
  * Randomly picks `count` foods whose difficulty matches `difficulty`.
  *
  * Two foods with the same value are never picked together, otherwise the
- * correct order would not be unique. If no pick matches within `maxAttempts`,
+ * correct order would not be unique. If no pick matches within `MAX_ATTEMPTS`,
  * the pick with the closest difficulty is returned and `exactMatch` is false.
  */
 export function sampleFoods(
@@ -93,7 +88,7 @@ export function sampleFoods(
   difficulty: Difficulty,
   options: SampleOptions = {},
 ): SampleResult {
-  const { thresholds = DEFAULT_THRESHOLDS, random = Math.random, maxAttempts = 200 } = options;
+  const { random = Math.random } = options;
 
   if (!Number.isInteger(count) || count < 2) {
     throw new RangeError('count must be an integer of at least 2');
@@ -106,12 +101,12 @@ export function sampleFoods(
   const pool = [...candidates];
   let best: (SampleResult & { distance: number }) | undefined;
 
-  for (let attempt = 0; attempt < maxAttempts; attempt++) {
+  for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
     const foods = pickRandom(pool, count, random);
     const minGap = minAdjacentGap(foods.map((f) => f.value));
     if (minGap === 0) continue; // two equal values: order would not be unique
 
-    const actual = classifyDifficulty(minGap, thresholds);
+    const actual = classifyDifficulty(minGap);
     if (actual === difficulty) {
       return { foods, difficulty: actual, minGap, exactMatch: true };
     }
@@ -131,7 +126,7 @@ export function sampleFoods(
   // so build a pick from foods with different values only.
   const foods = pickDistinctValues(pool, count, random);
   const minGap = minAdjacentGap(foods.map((f) => f.value));
-  return { foods, difficulty: classifyDifficulty(minGap, thresholds), minGap, exactMatch: false };
+  return { foods, difficulty: classifyDifficulty(minGap), minGap, exactMatch: false };
 }
 
 /** Picks `count` random items using a partial Fisher–Yates shuffle (reorders `pool` in place). */

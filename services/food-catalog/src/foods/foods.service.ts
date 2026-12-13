@@ -2,6 +2,7 @@ import type { CategoriesRepository } from '../categories/categories.repository.j
 import { parseIdList } from '../common/schemas.js';
 import { badRequest, conflict, notFound, unprocessable } from '../errors.js';
 import type { UsdaApi } from '../usda/usda.client.js';
+import type { UsdaSearchQueryInput, UsdaSearchResult } from '../usda/usda.schemas.js';
 import { completeValues, mapNutrients, type NutrientValues } from '../usda/usda.mapper.js';
 import type { FoodRow, FoodsRepository } from './foods.repository.js';
 import type {
@@ -80,6 +81,32 @@ export class FoodsService {
         source: 'usda',
       }),
     );
+  }
+
+  /** Search in USDA for the admin, with each result marked as importable or already in the catalog (D19, D32). */
+  async searchUsda(query: UsdaSearchQueryInput): Promise<UsdaSearchResult> {
+    const page = await this.usda.search(query.q, query.page, query.pageSize);
+    const inCatalog = new Map(
+      (await this.foods.findByFdcIds(page.foods.map((f) => f.fdcId))).map((f) => [f.fdcId, { id: f.id, nameSl: f.nameSl }]),
+    );
+
+    return {
+      page: query.page,
+      totalHits: page.totalHits,
+      items: page.foods.map((food) => {
+        const { values, missing } = mapNutrients(food.foodNutrients);
+        const catalogFood = inCatalog.get(food.fdcId) ?? null;
+        return {
+          fdcId: food.fdcId,
+          description: food.description,
+          dataType: food.dataType,
+          values,
+          missing,
+          importable: missing.length === 0 && catalogFood === null,
+          catalogFood,
+        };
+      }),
+    };
   }
 
   /** Replaces all editable fields. The USDA name, USDA ID and source stay as they are. */

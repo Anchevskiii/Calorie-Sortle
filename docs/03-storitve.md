@@ -5,9 +5,9 @@
 - Vsaka storitev ima še `GET /health`, `GET /openapi.json` in Swagger UI na `/docs`.
 - Kdo koga kliče, je v [arhitekturi](01-arhitektura.md).
 
-## Beleženje prek RabbitMQ (N4, predlog)
+## Beleženje prek RabbitMQ (N4)
 
-[Pogodba za beleženje](07-belezenje.md) določa glavo `X-Correlation-ID`, [shemo sporočila](log-entry.schema.json) in prevzem iz vrste. Prevzeti jo morajo Gateway, Account, Leaderboard, Game Engine, Food Catalog, Admin in novi Logger. Frontend ne potrebuje povezave AMQP. Poti Loggerja še niso izpostavljene na Gatewayu.
+[Pogodba za beleženje](07-belezenje.md) določa glavo `X-Correlation-ID`, [shemo sporočila](log-entry.schema.json) in prevzem iz vrste. Prevzeti jo morajo Gateway, Account, Leaderboard, Game Engine, Food Catalog, Admin in novi Logger. Zdaj jo uporabljajo Gateway, Food Catalog, Game Engine in Logger. Frontend ne potrebuje povezave AMQP. Logger ni za Gatewayem.
 
 ## API Gateway
 
@@ -15,7 +15,7 @@
 
 Gateway ob vsaki zahtevi sprejme neobvezno glavo `X-Correlation-ID`. Če manjka, se ponovi ali nima oblike UUID, ustvari UUID v4. Izbrani ID vrne v isti glavi tudi ob napaki. Frontend lahko ID prebere iz odgovora brez sprememb obstoječih klicev.
 
-Gateway pošlje isti ID pri sinhronizaciji uporabnika z Accountom in pri posredovanju zahteve ciljni storitvi. Account ga uporabi za svoje zapise in vrne v odgovoru. Leaderboard, Game Engine, Food Catalog in Admin morajo glavo še prevzeti. Game Engine in Admin jo morata posredovati tudi pri nadaljnjih internih klicih.
+Gateway pošlje isti ID pri sinhronizaciji uporabnika z Accountom in pri posredovanju zahteve ciljni storitvi. Account ga uporabi za svoje zapise in vrne v odgovoru. Game Engine in Food Catalog ID že beležita. Game Engine ga posreduje tudi Food Catalogu in Leaderboardu. Leaderboard in Admin morata glavo še prevzeti, Admin pa jo mora posredovati tudi pri nadaljnjih internih klicih.
 
 - Posreduje samo spodnje kombinacije metode in poti, vse ostale vrnejo `404`. Nedosegljiva storitev vrne `502`, prekoračen čas `504`.
 - Preveri žeton Supabase in vlogo admin ([ADR 08](adr/08-sistem-supabase-auth.md)). Ob prvem klicu vpiše uporabnika v Account (`PUT /users/{id}/sync`), blokiran uporabnik dobi `403`.
@@ -155,12 +155,30 @@ Zaledje administratorskega vmesnika. Opravila izvede s klici drugih storitev in 
 |---|---|---|---|
 | GET | `/admin/dashboard` | Število uporabnikov, živil in iger | Account `GET /users`, Food Catalog `GET /foods`, Leaderboard `GET /stats/global` |
 | GET | `/admin/audit-log` | Revizijski dnevnik | — |
+| GET | `/admin/usda/search` | Iskanje živil v USDA | Food Catalog `GET /usda/search` |
+| GET | `/admin/categories` | Seznam kategorij živil | Food Catalog `GET /categories` |
 | POST | `/admin/foods/import` | Uvoz živila iz USDA | Food Catalog `POST /foods/import` |
 | POST | `/admin/foods` | Ročni vnos živila | Food Catalog `POST /foods` |
 | PUT | `/admin/users/{id}/status` | Blokada ali odblokada | Account `PUT /users/{id}/status` |
 | PUT | `/admin/daily-challenge/{date}` | Ročni dnevni izziv | Game Engine `PUT /games/daily/{date}` |
 | DELETE | `/admin/results/{id}` | Odstrani sporen rezultat | Leaderboard `DELETE /results/{id}` |
 | DELETE | `/admin/users/{id}` | Izbris računa | Account `DELETE /users/{id}` |
+
+## Logger
+
+**Razvija:** Nika Varoščić · **Ogrodje:** Fastify · **Baza:** `logs (id, message_id, timestamp, level, service, correlation_id, message, method, url, status_code, duration_ms, raw, imported_at)`
+
+Ob klicu prenese zapise vseh storitev iz vrste `caloriesort.logs.queue` v svojo bazo ([naloga 4](naloge/naloga-4.md), [pogodba](07-belezenje.md#prevzem-v-loggerju)). **Ni za Gatewayem:** dosegljiv je v omrežju Compose in na gostitelju na `localhost:3010` (`LOGGER_PORT`). Zapisi vsebujejo notranje URL-je, `DELETE` pa izbriše vse, zato poti ne izpostavimo igralcem.
+
+| Metoda | Pot | Opis | Odgovor |
+|---|---|---|---|
+| POST | `/logs` | Prevzame vse zapise iz vrste. Vsakega potrdi šele po vpisu v bazo. | `{ transferred }`, `503` ob nedosegljivem RabbitMQ ali napaki baze |
+| GET | `/logs/{datumOd}/{datumDo}` | Zapisi, preneseni med dnevoma, npr. `/logs/2026-12-01/2026-12-13`. Datuma sta v UTC, oba dneva sta vključena. Razvrščeni so po času dogodka (`timestamp`). | seznam zapisov, `400` za neobstoječ datum ali `datumOd` po `datumDo` |
+| DELETE | `/logs` | Izbriše vse shranjene zapise. Sporočila, ki še čakajo v RabbitMQ, ostanejo v vrsti. | `{ deleted }` |
+
+- **Dvojniki:** `message_id` je enoličen. Če RabbitMQ isto sporočilo dostavi dvakrat, ostane en zapis. Zapisi z istim `correlationId` so pričakovani in ostanejo vsi.
+- **Neveljavno sporočilo** (ni JSON, ne ustreza [shemi](log-entry.schema.json) ali se `correlationId` ne ujema z lastnostjo AMQP): shranimo ga v `raw`, ostala polja so prazna. Tako se ne izgubi in ne obtiči v vrsti.
+- **Napaka baze:** sporočilo vrnemo v vrsto, prenos prekinemo in vrnemo `503`. Naslednji `POST /logs` ga prevzame znova.
 
 ## Frontend
 

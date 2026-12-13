@@ -1,6 +1,6 @@
 # Beleženje prek RabbitMQ
 
-Predlog za uskladitev pri [nalogi 4](naloge/naloga-4.md). [Gateway](../services/api-gateway/README.md#beleženje) in [Account](../services/account/README.md#beleženje) prek [skupne knjižnice](../packages/logging/README.md) v [RabbitMQ](../rabbitmq/definitions.json) objavljata zapise ob zagonu in zaključku zahtev HTTP. Gateway posreduje `X-Correlation-ID` internim storitvam. [Preizkus z Accountom](../services/account/README.md#preizkus-z-gatewayem) pokaže, kako po tem ID-ju povežemo zapise obeh storitev. Vključitev drugih storitev in prevzem v Loggerju še sledita. Klici za igro, vključno s pošiljanjem rezultatov, ostanejo na HTTP.
+Pogodba za [nalogo 4](naloge/naloga-4.md). [Gateway](../services/api-gateway/README.md#beleženje) prek [skupne knjižnice](../packages/logging/README.md) v [RabbitMQ](../rabbitmq/definitions.json) objavlja zapis ob zagonu in zapise o zahtevah HTTP. Glavo `X-Correlation-ID` posreduje internim storitvam in jo vrne odjemalcu. Enako beležita [Food Catalog](../services/food-catalog/README.md#beleženje) in [Game Engine](../services/game-engine/README.md#beleženje), zapise pa prevzema [Logger](../services/logger/README.md). Tudi Account beleži zahteve HTTP ter spremembe računov in vabil. [Preizkus z Accountom](../services/account/README.md#preizkus-z-gatewayem) pokaže, kako po istem ID-ju povežemo zapise Gatewaya in Accounta. Beleženje v Leaderboardu in Adminu še sledi. Klici za igro, vključno s pošiljanjem rezultatov, ostanejo na HTTP.
 
 ## Vloga skupne knjižnice
 
@@ -89,7 +89,7 @@ sequenceDiagram
 | Klic | Učinek |
 |---|---|
 | `POST /logs` | Ob klicu prevzema zapise do prazne vrste. Vsak zapis potrdi v RabbitMQ šele po uspešnem zapisu v lastno bazo. |
-| `GET /logs/{datumOd}/{datumDo}` | Vrne zapise po času prenosa v bazo (`importedAt`), ki ga Logger hrani poleg izvornega `timestamp`. |
+| `GET /logs/{datumOd}/{datumDo}` | Vrne zapise po času prenosa v bazo (`importedAt`), ki ga Logger hrani poleg izvornega `timestamp`. Datuma sta v obliki `YYYY-MM-DD` (UTC), oba dneva sta vključena. Zapisi so razvrščeni po `timestamp`. |
 | `DELETE /logs` | Izbriše samo zapise v Loggerjevi bazi. Čakajoča sporočila ostanejo v vrsti. |
 
 Logger med klici ne prazni vrste. Ob napaki baze vrne nepotrjen zapis v vrsto in prekine prenos. Ob ponovni dostavi že shranjenega `messageId` potrdi prevzem brez podvajanja. Po `correlationId` ne odstranjuje dvojnikov, saj si ga deli več zapisov.

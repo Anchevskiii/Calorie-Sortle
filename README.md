@@ -13,7 +13,7 @@ Sistem sestavlja pet mikrostoritev, API Gateway in Frontend. Storitve komunicira
 
 | Član | Storitve, ki jih razvija | Mapa v repozitoriju | Ogrodje |
 |---|---|---|---|
-| Nika Varoščić | **Food Catalog Service** + **Game Engine Service** | [`services/food-catalog`](services/food-catalog), [`services/game-engine`](services/game-engine) | Fastify, NestJS |
+| Nika Varoščić | **Food Catalog Service** + **Game Engine Service** (+ Logger) | [`services/food-catalog`](services/food-catalog), [`services/game-engine`](services/game-engine), [`services/logger`](services/logger) | Fastify, NestJS |
 | Miha Govedič | **Users / Account Service** + **Leaderboard & Stats Service** (+ API Gateway) | `services/account`, `services/leaderboard`, `services/api-gateway` | NestJS |
 | Jan Ančevski | **Frontend** (spletna aplikacija) + **Admin Service** | `frontend`, `services/admin` | React + Vite, NestJS |
 

@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { correlationHeader } from '../common/logging.js';
 import { AppConfig } from '../config.js';
 
 /** Body of Leaderboard POST /results, as agreed in docs/api.md. */
@@ -22,10 +23,9 @@ export interface GameResultPayload {
 /**
  * - accepted: Leaderboard stored the result (201, or 200 for a repeated identical result);
  * - rejected: Leaderboard refused it for good (4xx, e.g. 409 different content), do not retry;
- * - not-configured: LEADERBOARD_URL is empty, try again later.
  * Network errors and 5xx answers throw, so the result is retried later (D12).
  */
-export type SubmitOutcome = { status: 'accepted' } | { status: 'rejected'; reason: string } | { status: 'not-configured' };
+export type SubmitOutcome = { status: 'accepted' } | { status: 'rejected'; reason: string };
 
 /** What Game Engine needs from Leaderboard. Tests replace it with a fake. */
 export abstract class LeaderboardClient {
@@ -39,11 +39,9 @@ export class HttpLeaderboardClient extends LeaderboardClient {
   }
 
   async submitResult(payload: GameResultPayload): Promise<SubmitOutcome> {
-    if (!this.config.leaderboardUrl) return { status: 'not-configured' };
-
     const res = await fetch(`${this.config.leaderboardUrl}/results`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...correlationHeader() },
       body: JSON.stringify(payload),
       signal: AbortSignal.timeout(5000),
     });
