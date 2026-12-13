@@ -1,6 +1,6 @@
 # Beleženje prek RabbitMQ
 
-Predlog za uskladitev pri [nalogi 4](naloge/naloga-4.md). Pripravljeni sta [konfiguracija RabbitMQ](../rabbitmq/definitions.json) in [knjižnica za objavljanje](../packages/logging/README.md). Vključitev v storitve in prevzem v Loggerju še sledita. Klici za igro, vključno s pošiljanjem rezultatov, ostanejo na HTTP.
+Predlog za uskladitev pri [nalogi 4](naloge/naloga-4.md). [Gateway](../services/api-gateway/README.md#beleženje) prek [skupne knjižnice](../packages/logging/README.md) že objavi zagonski zapis v [RabbitMQ](../rabbitmq/definitions.json). Beleženje zahtev HTTP, vključitev drugih storitev in prevzem v Loggerju še sledijo. Klici za igro, vključno s pošiljanjem rezultatov, ostanejo na HTTP.
 
 ## Vloga skupne knjižnice
 

@@ -34,6 +34,16 @@ npm test -w @caloriesort/api-gateway
 | `CORS_ORIGIN` | dovoljen izvor Frontenda |
 | `HTTP_TIMEOUT_MS` | čas čakanja na storitev, privzeto 8000 |
 
+## Beleženje
+
+Gradnja Gatewaya samodejno zgradi [skupno knjižnico](../../packages/logging/README.md). NestJS ustvari en primerek `GatewayLogger`. Po uspešnem začetku poslušanja Gateway objavi zapis `API Gateway started` z imenom storitve `api-gateway`. Ob zaustavitvi počaka na čakajoče objave in zapre povezavo.
+
+Compose ob zagonu Gatewaya zažene tudi RabbitMQ in počaka na stanje `healthy`. Gateway prejme `RABBITMQ_USER` in `RABBITMQ_PASSWORD` iz korenske datoteke `.env`. Znotraj omrežja vedno uporablja `rabbitmq:5672`, tudi če so vrata na gostitelju drugačna. Če RabbitMQ po zagonu postane nedosegljiv, knjižnica v ozadju obnavlja povezavo.
+
+Pri lokalnem zagonu brez spremenljivk RabbitMQ Gateway izpiše zapis JSON na standardni izhod. Za objavo nastavi `RABBITMQ_USER`, `RABBITMQ_PASSWORD` in `RABBITMQ_PORT` v okolju procesa. Privzeti `RABBITMQ_HOST` je `localhost`. Nepopolna konfiguracija prepreči zagon.
+
+Beleženje posameznih zahtev HTTP in posredovanje glave `X-Correlation-ID` sta [naslednja koraka](../../docs/07-belezenje.md).
+
 ## Zgradba
 
 | Datoteka | Vsebina |
