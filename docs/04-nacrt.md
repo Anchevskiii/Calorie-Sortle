@@ -5,6 +5,7 @@ Kaj je narejeno in kaj sledi. Oznaka v oklepaju pove, h kateri nalogi korak spad
 ## Narejeno
 
 - **RabbitMQ** v Compose s trajno vrsto, izmenjevalnikom in povezavo med njima (N4).
+- **Gateway** posreduje `X-Correlation-ID` in objavlja zapise o zahtevah HTTP v RabbitMQ (N4).
 - **[Skupna knjižnica za beleženje](../packages/logging/README.md)** s sledenjem zahtevam, objavo prek AMQP in ponovno povezavo (N4).
 
 - Zasnova storitev, arhitektura in razdelitev dela (N1).
@@ -19,7 +20,7 @@ Kaj je narejeno in kaj sledi. Oznaka v oklepaju pove, h kateri nalogi korak spad
 
 ## Sledi
 
-- **Beleženje (N4)**. Uskladimo [pogodbo](07-belezenje.md) z avtorico Loggerja in lastniki storitev, vključimo knjižnico v vseh šest pošiljateljev in preverimo prenos v Loggerjevo bazo.
+- **Beleženje (N4)**. Uskladimo [pogodbo](07-belezenje.md) z avtorico Loggerja in lastniki storitev, vključimo knjižnico v pet domenskih storitev in preverimo prenos v Loggerjevo bazo.
 
 - **Leaderboard**: lestvice in statistika (`GET /leaderboard`, `/stats/…`). Brez njih lestvice, profil in števci v Adminu ne delujejo (N2).
 - **Gostje** lahko gledajo lestvice, njihovi rezultati pa se ne uvrstijo. Kje se izločijo, uskladita Game Engine in Leaderboard (N2).
