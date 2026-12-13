@@ -13,7 +13,7 @@ describe('Game Engine app (no database)', () => {
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(AppConfig)
-      .useValue(new AppConfig('postgresql://nobody:none@127.0.0.1:1/none', 1, 'http://127.0.0.1:1', undefined, 'Europe/Ljubljana', 0))
+      .useValue(new AppConfig('postgresql://nobody:none@127.0.0.1:1/none', 1, 'http://127.0.0.1:1', 'http://127.0.0.1:1', 0))
       .compile();
     app = moduleRef.createNestApplication({ logger: false });
     setupApp(app);

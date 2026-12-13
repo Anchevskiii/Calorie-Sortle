@@ -57,7 +57,7 @@ export async function createTestContext(): Promise<TestContext> {
 
   const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
     .overrideProvider(AppConfig)
-    .useValue(new AppConfig(testDatabaseUrl, 2, 'http://food-catalog.test', undefined, 'Europe/Ljubljana', 0))
+    .useValue(new AppConfig(testDatabaseUrl, 2, 'http://food-catalog.test', 'http://leaderboard.test', 0))
     .overrideProvider(FoodCatalogClient)
     .useValue(foodCatalog)
     .overrideProvider(LeaderboardClient)

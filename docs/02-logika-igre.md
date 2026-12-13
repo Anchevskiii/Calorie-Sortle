@@ -51,7 +51,7 @@ Arhitekturne odločitve (ogrodja, baze, povezave med storitvami) so v [ADR-jih](
 - **En poskus na dan.** Poskus se porabi **ob začetku**, ne ob koncu. Tako igralec ne more izziva opustiti in začeti znova z že znanimi odgovori. Poskus ostane porabljen tudi, če igralec igro konča predčasno.
 - Brez življenj in brez časovne omejitve: vse tri runde se odigrajo.
 - Točke so vsota rund z množitelji težavnosti, največ **10 + 15 + 20 = 45**.
-- **Dan** se šteje po časovnem pasu **Europe/Ljubljana** (nastavljivo z `DAILY_TIMEZONE`). Ob 23.30 UTC je v Ljubljani že naslednji dan.
+- **Dan** se šteje po časovnem pasu **Europe/Ljubljana**. Ob 23.30 UTC je v Ljubljani že naslednji dan.
 - Rezultat se šteje za dan, ko je igralec izziv **začel** (`challengeDate`), tudi če ga konča po polnoči.
 
 **Kako izziv nastane:**

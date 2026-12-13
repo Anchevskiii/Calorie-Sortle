@@ -78,8 +78,9 @@ export async function buildApp({ prisma, usda, fastify = {} }: AppOptions) {
   await app.register(healthRoutes, { prisma });
   await app.register(criteriaRoutes);
   await app.register(categoriesRoutes, { service: new CategoriesService(categoriesRepository) });
-  await app.register(foodsRoutes, { service: new FoodsService(foodsRepository, categoriesRepository, usda) });
-  await app.register(usdaRoutes, { usda, foods: foodsRepository });
+  const foodsService = new FoodsService(foodsRepository, categoriesRepository, usda);
+  await app.register(foodsRoutes, { service: foodsService });
+  await app.register(usdaRoutes, { service: foodsService });
 
   app.get('/openapi.json', { schema: { hide: true } }, async () => app.swagger());
 

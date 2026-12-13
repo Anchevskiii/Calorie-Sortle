@@ -1,7 +1,5 @@
 import { Type, type Static } from 'typebox';
 import { IdListString } from '../common/schemas.js';
-import type { CriterionKey } from '../criteria/criteria.js';
-import type { Difficulty } from './sampling.js';
 
 const value = (description: string, maximum: number, example: number) =>
   Type.Number({ minimum: 0, maximum, description, examples: [example] });
@@ -23,13 +21,6 @@ export const CriterionKeySchema = Type.Enum(['calories', 'protein', 'fat', 'suga
 });
 const difficultyUnion = (description: string) => Type.Enum(['easy', 'medium', 'hard'], { description });
 export const DifficultySchema = difficultyUnion('Requested difficulty');
-
-// Compile-time check that the schemas list the same values as the domain types.
-type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false;
-const criteriaMatch: Same<Static<typeof CriterionKeySchema>, CriterionKey> = true;
-const difficultiesMatch: Same<Static<typeof DifficultySchema>, Difficulty> = true;
-void criteriaMatch;
-void difficultiesMatch;
 
 export const FoodSchema = Type.Object({
   id: Type.Integer({ examples: [1] }),

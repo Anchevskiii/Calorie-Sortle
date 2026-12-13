@@ -4,9 +4,7 @@ export class AppConfig {
     readonly databaseUrl: string,
     readonly dbPoolMax: number,
     readonly foodCatalogUrl: string,
-    /** Empty while Leaderboard does not exist yet: results are kept and sent later (D12). */
-    readonly leaderboardUrl: string | undefined,
-    readonly dailyTimeZone: string,
+    readonly leaderboardUrl: string,
     /** How often finished results are re-sent and expired timed games closed. 0 turns it off (tests). */
     readonly maintenanceIntervalMs: number,
   ) {}
@@ -21,17 +19,13 @@ function positiveInt(name: string, raw: string | undefined, fallback: number, mi
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   if (!env.DATABASE_URL) throw new Error('DATABASE_URL is not set');
   if (!env.FOOD_CATALOG_URL) throw new Error('FOOD_CATALOG_URL is not set');
-
-  const timeZone = env.DAILY_TIMEZONE ?? 'Europe/Ljubljana';
-  // Throws a RangeError for an unknown time zone.
-  new Intl.DateTimeFormat('en-CA', { timeZone });
+  if (!env.LEADERBOARD_URL) throw new Error('LEADERBOARD_URL is not set');
 
   return new AppConfig(
     env.DATABASE_URL,
     positiveInt('DB_POOL_MAX', env.DB_POOL_MAX, 5),
     env.FOOD_CATALOG_URL.replace(/\/$/, ''),
-    env.LEADERBOARD_URL ? env.LEADERBOARD_URL.replace(/\/$/, '') : undefined,
-    timeZone,
+    env.LEADERBOARD_URL.replace(/\/$/, ''),
     positiveInt('MAINTENANCE_INTERVAL_MS', env.MAINTENANCE_INTERVAL_MS, 30_000, 0),
   );
 }

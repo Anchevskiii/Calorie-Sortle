@@ -45,5 +45,5 @@ EXPOSE 3000
 HEALTHCHECK --interval=10s --timeout=3s --start-period=20s --retries=3 \
   CMD wget -qO- http://127.0.0.1:3000/health || exit 1
 
-# Migrations -> seed -> server (see docker-entrypoint.sh).
+# Migrations -> server (see docker-entrypoint.sh).
 ENTRYPOINT ["sh", "./docker-entrypoint.sh"]
