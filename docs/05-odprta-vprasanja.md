@@ -7,4 +7,4 @@ Samo vprašanja, na katera še nimamo odgovora. Ko je odgovor znan, ga zapišemo
 - **Javni katalog živil:** ali naj bodo `GET /api/foods`, `/api/foods/{id}` in `/api/categories` javni? Vrednosti razkrijejo rešitev runde, Frontend teh poti ne uporablja. Predlog Food Cataloga: javna ostane samo `/api/criteria`.
 - **Lestvica:** ali mesto pomeni najboljšo igro igralca, vsako igro posebej ali vsoto točk? Kako razvrstimo izenačene rezultate? Dnevni izziv ima največ 45 točk, zato bo izenačenj veliko.
 - **Obdobje "teden":** koledarski teden ali zadnjih sedem dni? Dan Game Engine šteje po Europe/Ljubljana, Leaderboard naj uporabi enako.
-- **Dogodkovna komunikacija:** ali bo sporočilno vodilo zahtevano in s katerim posrednikom? Zdaj vse poteka prek REST.
+- **Beleženje (N4)**. Ali vsi lastniki storitev sprejmejo [predlog pogodbe](07-belezenje.md)? Z avtorico Loggerja uskladimo še dostop do poti, obliko datumov in ravnanje z neveljavnimi sporočili.

@@ -34,7 +34,7 @@ Imena map so dogovorjena v [arhitekturi](docs/01-arhitektura.md). Vsaka mapa ima
 
 ## Hiter zagon z Docker Compose
 
-Zaženi Docker Desktop z Linux vsebniki. Za prvi zagon ali po spremembi kode v korenu repozitorija izvedi:
+Zaženi Docker Desktop z Linux vsebniki. Če še nimaš datoteke `.env`, vanjo kopiraj `.env.example`. Pred zagonom izpolni vse štiri spremenljivke `RABBITMQ_*` iz spodnje tabele. Nato v korenu repozitorija izvedi:
 
 ```sh
 docker compose up -d --build
@@ -42,13 +42,19 @@ docker compose up -d --build
 
 `--build` pred zagonom zgradi slike aplikacij, `-d` pa pusti vsebnike teči v ozadju. Zaženejo se API Gateway, vseh 5 domenskih storitev z ločenimi bazami PostgreSQL ter Frontend (`http://localhost:5173`). Iz brskalnika je API dosegljiv prek Gatewaya (`http://localhost:3000`). [Preveri delovanje](http://localhost:3000/health) · [Odpri Swagger UI](http://localhost:3000/docs)
 
-Pred prvim zagonom kopiraj `.env.example` v `.env` (v Gitu je prezrt) in vpiši ključe, ki jih potrebuješ:
+Datoteko `.env` Git prezre. V njej nastavi tudi ključe za funkcije, ki jih potrebuješ.
 
 | Spremenljivka | Za kaj | Brez nje |
 |---|---|---|
 | `SUPABASE_URL`, `SUPABASE_ANON_KEY` | prijava v Frontendu in preverjanje žetonov na Gatewayu | deluje samo igra gosta |
 | `USDA_API_KEY` | iskanje in uvoz živil iz USDA | iskanje in uvoz vrneta `503`, igra deluje |
 | `GATEWAY_PORT`, `FRONTEND_PORT` | vrata na gostitelju | `3000` in `5173` |
+| `RABBITMQ_PORT`, `RABBITMQ_MANAGEMENT_PORT` | vrata za AMQP in upravljalni vmesnik na gostitelju | obvezno nastavi, npr. `5672` in `15672` |
+| `RABBITMQ_USER`, `RABBITMQ_PASSWORD` | lokalni uporabnik ob prvi inicializaciji nosilca | obvezno izberi uporabniško ime in geslo |
+
+RabbitMQ se zažene s celotnim okoljem ali samostojno z `docker compose up -d --wait rabbitmq`. Vsebniki se povežejo na `rabbitmq:5672`. Pri zgornjem primeru vrat lokalne aplikacije uporabijo `localhost:5672`, [upravljalni vmesnik](http://localhost:15672) pa je na vratih 15672. Sprememba gesla v `.env` ne spremeni gesla že ustvarjenega uporabnika.
+
+Ob zagonu Compose s kavljem `post_start` uvozi [nastavitve za beleženje](rabbitmq/definitions.json). Izmenjevalnik `caloriesort.logs` tipa `fanout` usmeri sporočila v trajno vrsto `caloriesort.logs.queue`. Podatki se ohranijo na nosilcu `rabbitmq-data`.
 
 Zagon posamezne storitve brez Dockerja je opisan v README v njeni mapi.
 
