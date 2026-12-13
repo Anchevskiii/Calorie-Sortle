@@ -5,8 +5,12 @@
 FROM node:22-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json tsconfig.base.json ./
+COPY packages/logging/package.json packages/logging/package.json
 COPY services/game-engine/package.json services/game-engine/package.json
 RUN npm ci --workspace=@caloriesort/game-engine --include-workspace-root --ignore-scripts --no-audit --no-fund
+# Shared logging package: build it first, the service imports it from packages/logging/dist.
+COPY packages/logging/ packages/logging/
+RUN npm run build --workspace=@caloriesort/logging
 COPY services/game-engine/ services/game-engine/
 WORKDIR /app/services/game-engine
 # `prisma generate` does not connect to a database, but prisma.config.ts requires the variable to be set.
@@ -16,6 +20,7 @@ RUN DATABASE_URL=postgresql://build@localhost/build npx prisma generate && npx t
 FROM node:22-alpine AS prod-deps
 WORKDIR /app
 COPY package.json package-lock.json ./
+COPY packages/logging/package.json packages/logging/package.json
 COPY services/game-engine/package.json services/game-engine/package.json
 # The Prisma CLI and TypeScript are marked "devOptional" in the lockfile (dev dependencies and
 # optional peers of @prisma/client), so --omit=optional is needed to leave them out.
@@ -32,6 +37,8 @@ ENV NODE_ENV=production PORT=3000 HOST=0.0.0.0
 WORKDIR /app
 COPY --from=prod-deps --chown=node:node /app/node_modules ./node_modules
 COPY --from=prod-deps --chown=node:node /app/services/game-engine/node_modules ./services/game-engine/node_modules
+COPY --from=build --chown=node:node /app/packages/logging/package.json ./packages/logging/package.json
+COPY --from=build --chown=node:node /app/packages/logging/dist ./packages/logging/dist
 COPY --from=build --chown=node:node /app/services/game-engine/dist ./services/game-engine/dist
 COPY --chown=node:node services/game-engine/package.json services/game-engine/docker-entrypoint.sh ./services/game-engine/
 # Only the SQL migrations are needed at runtime (not the Prisma CLI).

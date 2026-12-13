@@ -5,9 +5,9 @@
 - Vsaka storitev ima še `GET /health`, `GET /openapi.json` in Swagger UI na `/docs`.
 - Kdo koga kliče, je v [arhitekturi](01-arhitektura.md).
 
-## Beleženje prek RabbitMQ (N4, predlog)
+## Beleženje prek RabbitMQ (N4)
 
-[Pogodba za beleženje](07-belezenje.md) določa glavo `X-Correlation-ID`, [shemo sporočila](log-entry.schema.json) in prevzem iz vrste. Prevzeti jo morajo Gateway, Account, Leaderboard, Game Engine, Food Catalog, Admin in novi Logger. Frontend ne potrebuje povezave AMQP. Poti Loggerja še niso izpostavljene na Gatewayu.
+[Pogodba za beleženje](07-belezenje.md) določa glavo `X-Correlation-ID`, [shemo sporočila](log-entry.schema.json) in prevzem iz vrste. Prevzeti jo morajo Gateway, Account, Leaderboard, Game Engine, Food Catalog, Admin in novi Logger. Zdaj jo uporabljajo Gateway, Food Catalog, Game Engine in Logger. Frontend ne potrebuje povezave AMQP. Logger ni za Gatewayem.
 
 ## API Gateway
 

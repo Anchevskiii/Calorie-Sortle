@@ -119,11 +119,16 @@ services:
       DB_POOL_MAX: 5
       FOOD_CATALOG_URL: http://food-catalog:3000
       LEADERBOARD_URL: http://leaderboard:3000
-      DAILY_TIMEZONE: Europe/Ljubljana
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USER: "${RABBITMQ_USER}"
+      RABBITMQ_PASSWORD: "${RABBITMQ_PASSWORD}"
     depends_on:
       game-engine-db:
         condition: service_healthy
       food-catalog:
+        condition: service_healthy
+      rabbitmq:
         condition: service_healthy
 
   game-engine-db:

@@ -79,7 +79,7 @@ describe('Food Catalog app (no database)', () => {
   });
 });
 
-describe('Food Catalog logging (task 4)', () => {
+describe('Food Catalog logging', () => {
   const correlationId = '550e8400-e29b-41d4-a716-446655440000';
   // Instead of RabbitMQ, the logs are collected in an array.
   const published: LogEntry[] = [];
