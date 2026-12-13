@@ -1,6 +1,6 @@
 # Beleženje prek RabbitMQ
 
-Predlog za uskladitev pri [nalogi 4](naloge/naloga-4.md). [Gateway](../services/api-gateway/README.md#beleženje) prek [skupne knjižnice](../packages/logging/README.md) v [RabbitMQ](../rabbitmq/definitions.json) objavlja zapis ob zagonu in zapise o zahtevah HTTP. Glavo `X-Correlation-ID` posreduje internim storitvam in jo vrne odjemalcu. Vključitev drugih storitev in prevzem v Loggerju še sledita. Klici za igro, vključno s pošiljanjem rezultatov, ostanejo na HTTP.
+Pogodba za [nalogo 4](naloge/naloga-4.md). [Gateway](../services/api-gateway/README.md#beleženje) prek [skupne knjižnice](../packages/logging/README.md) v [RabbitMQ](../rabbitmq/definitions.json) objavlja zapis ob zagonu in zapise o zahtevah HTTP. Glavo `X-Correlation-ID` posreduje internim storitvam in jo vrne odjemalcu. Enako beležita [Food Catalog](../services/food-catalog/README.md#beleženje) in [Game Engine](../services/game-engine/README.md#beleženje), zapise pa prevzema [Logger](../services/logger/README.md). Account, Leaderboard in Admin še sledijo. Klici za igro, vključno s pošiljanjem rezultatov, ostanejo na HTTP.
 
 ## Vloga skupne knjižnice
 

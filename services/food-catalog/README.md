@@ -34,7 +34,7 @@ scripts/seed-sources.json ──► scripts/build-seed.ts ──► USDA ──�
 
 Dvojnikov ni: isti USDA ID ali isto slovensko ime (ne glede na velike in male črke) vrne `409`.
 
-### Beleženje (naloga 4)
+### Beleženje
 Vsako zahtevo zabeleži v RabbitMQ s [skupno knjižnico](../../packages/logging/README.md), od tam jo prevzame [Logger](../logger/README.md). Vse je v `app.ts` (kljuki `onRequest` in `onResponse`) in `main.ts` (zapis ob zagonu).
 
 - **Correlation ID:** če zahteva pride z veljavnim `X-Correlation-ID` (pošljeta ga Gateway in Game Engine), ga obdrži, sicer ustvari nov UUID. Vrne ga v istoimenski glavi odgovora. Je tudi Fastifyjev `reqId`, zato je viden tudi v izpisu vsebnika.

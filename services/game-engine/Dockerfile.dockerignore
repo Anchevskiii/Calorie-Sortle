@@ -4,6 +4,9 @@
 !package.json
 !package-lock.json
 !tsconfig.base.json
+!packages/logging/package.json
+!packages/logging/tsconfig.json
+!packages/logging/src/
 !services/game-engine/package.json
 !services/game-engine/tsconfig.json
 !services/game-engine/tsconfig.build.json
