@@ -1,6 +1,6 @@
 # Navodila za delo v repozitoriju CalorieSort
 
-- Od prve spremembe uporabljaj namensko vejo za storitev, funkcionalnost ali skupno infrastrukturo. Vključitev v `main` poteka prek pull requesta. V eni veji je lahko več majhnih commitov.
+- Od prve spremembe uporabljaj namensko vejo za storitev, funkcionalnost ali skupno infrastrukturo. Privzeta ciljna veja za pull requeste je `development`. Tudi vključitev v `main` poteka prek pull requesta. V eni veji je lahko več majhnih commitov.
 - Nove veje poimenuj izključno po vsebini. Za funkcionalnost ali skupno infrastrukturo uporabi `feature/<opis>` (npr. `feature/docker-compose`), za razvoj posamezne storitve `service/<ime>` (npr. `service/account`), za spremembe dokumentacije pa `docs/<opis>` (npr. `docs/restructure`). Uporabi male angleške črke in besede loči z vezajem.
 - Imena vej, sporočila commitov ter naslovi in opisi pull requestov naj opisujejo spremembo. Izpusti imena agentov, podpise orodij in samodejne pripise o avtorstvu agentov.
 - Projektno dokumentacijo in uporabniku prikazane podatke piši v slovenščini. Kodo, komentarje, tehnične identifikatorje, poti API in sporočila commitov piši v angleščini. Npr. ključ `protein` ima prikazno ime »Beljakovine«.
