@@ -86,4 +86,24 @@ describe('AdminService', () => {
     assert.deepEqual(requests[0].body, { isBanned: true });
     assert.deepEqual(auditEntries[0].payload, { isBanned: true, reason: 'Spam' });
   });
+
+  it('calls food-catalog /usda/search with encoded params and does not record audit log', async () => {
+    const { service, auditEntries, requests } = createMockDeps();
+    await service.searchUsda({ q: 'green apple', page: 2, pageSize: 10 });
+
+    assert.equal(requests.length, 1);
+    assert.equal(requests[0].method, 'GET');
+    assert.match(requests[0].url, /\/usda\/search\?q=green\+apple&page=2&pageSize=10$/);
+    assert.equal(auditEntries.length, 0);
+  });
+
+  it('calls food-catalog /categories and does not record audit log', async () => {
+    const { service, auditEntries, requests } = createMockDeps();
+    await service.getCategories();
+
+    assert.equal(requests.length, 1);
+    assert.equal(requests[0].method, 'GET');
+    assert.match(requests[0].url, /\/categories$/);
+    assert.equal(auditEntries.length, 0);
+  });
 });
