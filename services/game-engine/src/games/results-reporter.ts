@@ -56,11 +56,9 @@ export class ResultsReporter {
         await this.games.markReported(gameId);
         return true;
       }
-      if (outcome.status === 'rejected') {
-        this.logger.error(`Leaderboard refused game ${gameId}: ${outcome.reason}`);
-        await this.games.markReportFailed(gameId, outcome.reason);
-      }
-      return false; // not configured yet: keep it for later
+      this.logger.error(`Leaderboard refused game ${gameId}: ${outcome.reason}`);
+      await this.games.markReportFailed(gameId, outcome.reason);
+      return false;
     } catch (err) {
       this.logger.warn(`Leaderboard not reachable for game ${gameId}: ${(err as Error).message}`);
       await this.games.markReportFailed(gameId);

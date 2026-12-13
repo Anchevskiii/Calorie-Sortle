@@ -13,8 +13,7 @@
     "test:watch": "vitest",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
-    "db:deploy": "tsx src/migrate/run.ts",
-    "db:seed": "tsx src/seed/run.ts"
+    "db:deploy": "tsx src/migrate/run.ts"
   },
   "dependencies": {
     "@nestjs/common": "^12.6.3",

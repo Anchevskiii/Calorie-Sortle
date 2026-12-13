@@ -57,7 +57,7 @@ Mapa `src/rules` nima baze ne HTTP, zato so pravila preizkušena z enostavnimi u
 | Food Catalog `GET /foods?ids=…` | vrednosti živil | ko admin ročno nastavi dnevni izziv |
 | Leaderboard `POST /results` | končni rezultat (oblika v [opisu storitev](../../docs/03-storitve.md#leaderboard--stats)) | ob koncu igre, asinhrono |
 
-Če Leaderboard ni dosegljiv ali `LEADERBOARD_URL` ni nastavljen, igra se vseeno konča. Rezultat ostane označen kot neposlan in ga opravilo v ozadju (vsakih 30 s) pošlje pozneje. Isto opravilo zaključi tudi igre na čas, katerih čas je potekel, ko brskalnik ni ničesar poslal.
+Če Leaderboard ni dosegljiv, se igra vseeno konča. Rezultat ostane označen kot neposlan in ga opravilo v ozadju (vsakih 30 s) pošlje pozneje. Isto opravilo zaključi tudi igre na čas, katerih čas je potekel, ko brskalnik ni ničesar poslal.
 
 **Igralec:** Game Engine bere glavi `X-User-Id` in `X-User-Name` (URL-kodirano), ki ju nastavi API Gateway po preverjanju žetona Supabase. Neprijavljen igralec je gost z ID-jem `guest-…`. Igralca bere samo `src/common/current-user.ts`, zato je preverjanje žetona v storitvi ([odprta vprašanja](../../docs/05-odprta-vprasanja.md)) sprememba na enem mestu.
 
@@ -83,7 +83,6 @@ Ob zagonu vsebnik izvede migracije, ustvari privzete nastavitve igre (če jih š
 cp .env.example .env        # DATABASE_URL, FOOD_CATALOG_URL (Food Catalog mora teči)
 npm install                 # v korenu repozitorija (skupni npm workspace)
 npm run db:migrate          # Prisma: ustvari in uveljavi migracije
-npm run db:seed             # privzete nastavitve igre
 npm run dev                 # strežnik z osveževanjem ob spremembah
 ```
 
