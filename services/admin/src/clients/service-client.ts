@@ -1,3 +1,4 @@
+import { CORRELATION_HEADER, currentCorrelationId } from '@caloriesort/logging';
 import {
   BadGatewayException,
   GatewayTimeoutException,
@@ -17,8 +18,10 @@ export class ServiceClient {
   private readonly timeoutMs = Number(process.env.HTTP_TIMEOUT_MS ?? 5000);
 
   async request<T = unknown>(options: DownstreamRequestOptions): Promise<T> {
+    const correlationId = currentCorrelationId();
     const headers: Record<string, string> = {
       Accept: 'application/json',
+      ...(correlationId ? { [CORRELATION_HEADER]: correlationId } : {}),
       ...options.headers,
     };
 
