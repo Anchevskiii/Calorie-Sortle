@@ -162,8 +162,11 @@ services:
       FOOD_CATALOG_URL: http://food-catalog:3000
       GAME_ENGINE_URL: http://game-engine:3000
       LEADERBOARD_URL: http://leaderboard:3000
+      <<: *rabbitmq-env
     depends_on:
       admin-db:
+        condition: service_healthy
+      rabbitmq:
         condition: service_healthy
 
   admin-db:

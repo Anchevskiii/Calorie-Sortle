@@ -5,6 +5,7 @@ import { AdminService } from '../../dist/admin/admin.service.js';
 function createMockDeps() {
   const auditEntries: Array<Record<string, unknown>> = [];
   const requests: Array<{ method: string; url: string; body?: unknown }> = [];
+  const logs: Array<{ level: 'info' | 'warn' | 'error'; message: string }> = [];
 
   const mockPrisma = {
     auditLog: {
@@ -29,23 +30,30 @@ function createMockDeps() {
     },
   };
 
-  const service = new AdminService(mockPrisma as never, mockClient as never);
-  return { service, auditEntries, requests };
+  const mockLogger = {
+    info: (message: string) => logs.push({ level: 'info', message }),
+    warn: (message: string) => logs.push({ level: 'warn', message }),
+    error: (message: string) => logs.push({ level: 'error', message }),
+  };
+
+  const service = new AdminService(mockPrisma as never, mockClient as never, mockLogger as never);
+  return { service, auditEntries, requests, logs };
 }
 
 describe('AdminService', () => {
   it('aggregates dashboard counts and degrades gracefully on unreachable service', async () => {
-    const { service } = createMockDeps();
+    const { service, logs } = createMockDeps();
     const dashboard = await service.getDashboard();
 
     assert.equal(dashboard.usersCount, 5);
     assert.equal(dashboard.foodsCount, 2);
     assert.equal(dashboard.gamesCount, null);
     assert.deepEqual(dashboard.warnings, ['leaderboard unreachable']);
+    assert.deepEqual(logs, [{ level: 'warn', message: 'Dashboard count unavailable for leaderboard' }]);
   });
 
   it('calls food-catalog and records audit log on createFood', async () => {
-    const { service, auditEntries, requests } = createMockDeps();
+    const { service, auditEntries, requests, logs } = createMockDeps();
     await service.createFood('admin-1', {
       nameSl: 'Jabolko',
       categoryKey: 'fruit',
@@ -62,6 +70,7 @@ describe('AdminService', () => {
     assert.equal(auditEntries.length, 1);
     assert.equal(auditEntries[0].action, 'FOOD_CREATE');
     assert.equal(auditEntries[0].targetId, '99');
+    assert.deepEqual(logs, [{ level: 'info', message: 'Food created' }]);
   });
 
   it('calls account and records audit log on deleteUser', async () => {
