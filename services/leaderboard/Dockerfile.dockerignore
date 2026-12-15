@@ -2,6 +2,9 @@
 !package.json
 !package-lock.json
 !tsconfig.base.json
+!packages/logging/package.json
+!packages/logging/tsconfig.json
+!packages/logging/src/
 !services/leaderboard/package.json
 !services/leaderboard/tsconfig.json
 !services/leaderboard/tsconfig.build.json

@@ -7,7 +7,7 @@
 
 ## Beleženje prek RabbitMQ (N4)
 
-[Pogodba za beleženje](07-belezenje.md) določa glavo `X-Correlation-ID`, [shemo sporočila](log-entry.schema.json) in prevzem iz vrste. Prevzeti jo morajo Gateway, Account, Leaderboard, Game Engine, Food Catalog, Admin in novi Logger. Zdaj jo uporabljajo Gateway, Food Catalog, Game Engine in Logger. Frontend ne potrebuje povezave AMQP. Logger ni za Gatewayem.
+[Pogodba za beleženje](07-belezenje.md) določa glavo `X-Correlation-ID`, [shemo sporočila](log-entry.schema.json) in prevzem iz vrste. Gateway, Account, Leaderboard, Game Engine, Food Catalog in Admin objavljajo zapise v RabbitMQ, Logger jih prevzame na zahtevo. Frontend ne potrebuje povezave AMQP. Logger ni za Gatewayem.
 
 ## API Gateway
 
@@ -15,7 +15,7 @@
 
 Gateway ob vsaki zahtevi sprejme neobvezno glavo `X-Correlation-ID`. Če manjka, se ponovi ali nima oblike UUID, ustvari UUID v4. Izbrani ID vrne v isti glavi tudi ob napaki. Frontend lahko ID prebere iz odgovora brez sprememb obstoječih klicev.
 
-Gateway pošlje isti ID pri sinhronizaciji uporabnika z Accountom in pri posredovanju zahteve ciljni storitvi. Account ga uporabi za svoje zapise in vrne v odgovoru. Game Engine in Food Catalog ID že beležita. Game Engine ga posreduje tudi Food Catalogu in Leaderboardu. Leaderboard in Admin morata glavo še prevzeti, Admin pa jo mora posredovati tudi pri nadaljnjih internih klicih.
+Gateway pošlje isti ID pri sinhronizaciji uporabnika z Accountom in pri posredovanju zahteve ciljni storitvi. Account ga uporabi za svoje zapise in vrne v odgovoru. Game Engine in Food Catalog ID že beležita. Game Engine ga posreduje tudi Food Catalogu in Leaderboardu. Admin posreduje ID pri nadaljnjih internih klicih. Leaderboard ga ob oddaji in izbrisu rezultata uporabi za zapise in ga vrne v odgovoru. Game Engine in Admin glavo že pošiljata.
 
 - Posreduje samo spodnje kombinacije metode in poti, vse ostale vrnejo `404`. Nedosegljiva storitev vrne `502`, prekoračen čas `504`.
 - Preveri žeton Supabase in vlogo admin ([ADR 08](adr/08-sistem-supabase-auth.md)). Ob prvem klicu vpiše uporabnika v Account (`PUT /users/{id}/sync`), blokiran uporabnik dobi `403`.
