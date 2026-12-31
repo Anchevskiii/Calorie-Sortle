@@ -1,3 +1,4 @@
+import { Logger, type LogEntry } from '@caloriesort/logging';
 import { ServiceUnavailableException } from '@nestjs/common';
 import {
   FoodCatalogClient,
@@ -88,4 +89,9 @@ export class FakeClock extends Clock {
   advance(ms: number): void {
     this.current = new Date(this.current.getTime() + ms);
   }
+}
+
+/** A logger that keeps the logs in `published` instead of sending them to RabbitMQ. */
+export function fakeLogger(published: LogEntry[] = []): Logger {
+  return new Logger('game-engine', { publish: async (entry) => void published.push(entry), close: async () => {} });
 }

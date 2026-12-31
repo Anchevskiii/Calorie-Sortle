@@ -2,6 +2,8 @@
   "name": "@caloriesort/leaderboard",
   "private": true,
   "scripts": {
+    "prebuild": "npm run build -w @caloriesort/logging",
+    "pretest": "npm run build -w @caloriesort/logging && prisma generate",
     "build": "prisma generate && tsc -p tsconfig.build.json",
     "start": "node dist/main.js",
     "db:deploy": "node dist/migrate/run.js",
@@ -9,6 +11,7 @@
     "test": "vitest run src"
   },
   "dependencies": {
+    "@caloriesort/logging": "0.1.0",
     "@nestjs/common": "^11",
     "@nestjs/core": "^11",
     "@nestjs/platform-express": "^11",
@@ -23,10 +26,13 @@
   },
   "devDependencies": {
     "@nestjs/testing": "^11.2.12",
+    "@swc/core": "^1.16.30",
+    "@types/express": "^5.0.6",
     "@types/pg": "^8.23.1",
     "@types/supertest": "^7.2.1",
     "prisma": "~7.10",
     "supertest": "^7.3.2",
+    "unplugin-swc": "^2.0.0",
     "vitest": "^5.1.2"
   }
 }

@@ -31,6 +31,26 @@ npm test -w @caloriesort/account
 | `PORT` | vrata, privzeto `3001` |
 | `DATABASE_URL` | baza Accounta (v `services/account/.env`) |
 | `DB_POOL_MAX` | največ povezav, privzeto 5 |
+| `RABBITMQ_HOST`, `RABBITMQ_PORT` | v Compose `rabbitmq:5672`, lokalno `localhost` in vrata gostitelja |
+| `RABBITMQ_USER`, `RABBITMQ_PASSWORD` | prijava v RabbitMQ, v Compose iz korenske datoteke `.env` |
+
+## Beleženje
+
+Compose zažene tudi RabbitMQ. Za lokalni razvoj brez posrednika izpusti vse štiri spremenljivke RabbitMQ. Account bo zapise JSON izpisal na standardni izhod. Gradnja in testi samodejno zgradijo [skupno knjižnico](../../packages/logging/README.md).
+
+Account ohrani `X-Correlation-ID` iz Gatewaya in ga vrne tudi ob napaki. Ob neposrednem klicu z manjkajočim, neveljavnim ali ponovljenim ID-jem ustvari UUID v4. Zapis HTTP vsebuje metodo, predlogo poti, trajanje in status. Za neprepoznane poti uporabi `/unmatched`. Ob predčasni prekinitvi zabeleži opozorilo brez statusa.
+
+Uspešno registracijo, spremembo profila, sinhronizacijo s spremembo podatkov, blokado, odblokado, izbris računa ter ustvarjanje in preklic vabila beleži kot ločene dogodke. Ti imajo isti `correlationId` kot zahteva in vsak svoj `messageId`. V zapisih ni teles zahtev ali odgovorov, poizvedbenih parametrov, gesel, žetonov ali kod vabil.
+
+### Preizkus z Gatewayem
+
+V korenu projekta zaženi `docker compose up -d --build api-gateway account`. Pri privzetih vratih lahko brez prijave preveriš primer neveljavnega ID-ja uporabnika.
+
+```sh
+curl -i -H "X-Correlation-ID: 550e8400-e29b-41d4-a716-446655440000" http://localhost:3000/api/users/invalid
+```
+
+Pričakuj odgovor `400`. V vrsti `caloriesort.logs.queue` poišči dva zapisa `WARN` z ID-jem iz odgovora, enega za `api-gateway` in enega za `account`. Pri prvem branju profila prijavljenega igralca prek `GET /api/users/me` se isti ID uporabi za sinhronizacijo in branje profila.
 
 ## Zgradba
 

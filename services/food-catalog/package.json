@@ -5,10 +5,13 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "prebuild": "npm run build -w @caloriesort/logging",
     "build": "prisma generate && tsc -p tsconfig.build.json",
     "start": "node dist/main.js",
     "dev": "tsx watch src/main.ts",
+    "pretypecheck": "npm run build -w @caloriesort/logging",
     "typecheck": "prisma generate && tsc -p tsconfig.json --noEmit",
+    "pretest": "npm run build -w @caloriesort/logging",
     "test": "vitest run",
     "test:watch": "vitest",
     "db:generate": "prisma generate",
@@ -18,6 +21,7 @@
     "seed:build": "tsx --env-file=.env scripts/build-seed.ts"
   },
   "dependencies": {
+    "@caloriesort/logging": "0.1.0",
     "@fastify/swagger": "^9.9.5",
     "@fastify/swagger-ui": "^6.1.5",
     "@fastify/type-provider-typebox": "^6.3.0",

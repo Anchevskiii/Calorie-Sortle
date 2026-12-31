@@ -2,6 +2,7 @@
   "name": "@caloriesort/admin",
   "private": true,
   "scripts": {
+    "prebuild": "npm run build -w @caloriesort/logging",
     "build": "prisma generate && tsc -p tsconfig.build.json",
     "start": "node dist/main.js",
     "start:prod": "npx prisma migrate deploy && node dist/main.js",
@@ -10,6 +11,7 @@
     "test": "npm run build && node --test src/**/*.spec.ts"
   },
   "dependencies": {
+    "@caloriesort/logging": "0.1.0",
     "@nestjs/common": "^11",
     "@nestjs/core": "^11",
     "@nestjs/platform-express": "^11",
@@ -24,6 +26,7 @@
     "rxjs": "^7.8.2"
   },
   "devDependencies": {
+    "@types/express": "^5.0.6",
     "@types/pg": "^8.23.1"
   }
 }

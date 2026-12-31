@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '../generated/prisma/client';
 import { ServiceClient } from '../clients/service-client';
+import { AdminLogger } from '../logging/admin-logger';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   AuditLogEntryDto,
@@ -33,6 +34,7 @@ export class AdminService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly client: ServiceClient,
+    private readonly logger: AdminLogger,
   ) {}
 
   async getDashboard(): Promise<DashboardResponseDto> {
@@ -94,6 +96,7 @@ export class AdminService {
     });
 
     await this.recordAudit(adminId, 'FOODS_IMPORT', 'food-catalog', null, dto);
+    this.logger.info('Foods imported from USDA');
     return result;
   }
 
@@ -106,6 +109,7 @@ export class AdminService {
 
     const targetId = result?.id !== undefined ? String(result.id) : null;
     await this.recordAudit(adminId, 'FOOD_CREATE', 'food-catalog', targetId, dto);
+    this.logger.info('Food created');
     return result;
   }
 
@@ -121,6 +125,7 @@ export class AdminService {
     });
 
     await this.recordAudit(adminId, 'USER_STATUS_UPDATE', 'account', userId, dto);
+    this.logger.info(dto.isBanned ? 'User blocked' : 'User unblocked');
     return result;
   }
 
@@ -136,6 +141,7 @@ export class AdminService {
     });
 
     await this.recordAudit(adminId, 'DAILY_CHALLENGE_SET', 'game-engine', date, dto);
+    this.logger.info('Daily challenge updated');
     return result;
   }
 
@@ -146,6 +152,7 @@ export class AdminService {
     });
 
     await this.recordAudit(adminId, 'RESULT_DELETE', 'leaderboard', resultId, null);
+    this.logger.info('Leaderboard result deleted');
   }
 
   async deleteUser(adminId: string, userId: string): Promise<void> {
@@ -155,6 +162,7 @@ export class AdminService {
     });
 
     await this.recordAudit(adminId, 'USER_DELETE', 'account', userId, null);
+    this.logger.info('User account deleted');
   }
 
   private async tryFetchCount(
@@ -181,6 +189,7 @@ export class AdminService {
       return null;
     } catch {
       warnings.push(`${serviceName} unreachable`);
+      this.logger.warn(`Dashboard count unavailable for ${serviceName}`);
       return null;
     }
   }

@@ -32,6 +32,13 @@ npm test -w @caloriesort/admin
 | `DB_POOL_MAX` | največ povezav, privzeto 5 |
 | `ACCOUNT_URL`, `FOOD_CATALOG_URL`, `GAME_ENGINE_URL`, `LEADERBOARD_URL` | naslovi storitev |
 | `HTTP_TIMEOUT_MS` | čas čakanja na storitev, privzeto 5000 |
+| `RABBITMQ_HOST`, `RABBITMQ_PORT`, `RABBITMQ_USER`, `RABBITMQ_PASSWORD` | povezava do RabbitMQ za beleženje (neobvezno lokalno) |
+
+## Beleženje
+
+Admin prek [skupne knjižnice](../../packages/logging/README.md) ob zagonu, zaključku vsake zahteve HTTP ter ob administratorskih dejanjih in opozorilih nadzorne plošče objavlja zapise v RabbitMQ. Če spremenljivke `RABBITMQ_*` niso nastavljene, se zapisi izpišejo kot JSON na standardni izhod.
+
+Vhodna glava `X-Correlation-ID` se ohrani skozi celotno obdelavo zahteve, vrne v odgovoru in posreduje vsem nadaljnjim klicem HTTP proti storitvam Account, Food Catalog, Game Engine in Leaderboard.
 
 ## Zgradba
 
@@ -40,5 +47,7 @@ npm test -w @caloriesort/admin
 | `src/admin/admin.controller.ts` | poti |
 | `src/admin/admin.service.ts` | klici storitev in revizijski dnevnik |
 | `src/admin/admin.dto.ts` | validacija vhodov |
-| `src/clients/service-client.ts` | klient HTTP za druge storitve |
+| `src/clients/service-client.ts` | klient HTTP za druge storitve in prenos `X-Correlation-ID` |
+| `src/logging/admin-logger.ts` | storitveni `AdminLogger` nad `@caloriesort/logging` |
+| `src/logging/http-logging.middleware.ts` | vmesna programska oprema za beleženje HTTP in korelacijo |
 | `prisma/schema.prisma` | model `audit_log` |

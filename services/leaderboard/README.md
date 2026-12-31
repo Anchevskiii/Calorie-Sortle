@@ -33,6 +33,18 @@ npm test -w @caloriesort/leaderboard
 | `DATABASE_URL` | baza Leaderboarda (v `services/leaderboard/.env`) |
 | `DB_POOL_MAX` | največ povezav, privzeto 5 |
 | `DATABASE_URL_TEST` | ločena testna baza za e2e teste |
+| `RABBITMQ_HOST`, `RABBITMQ_PORT` | v Compose `rabbitmq:5672`, lokalno naslov in vrata posrednika |
+| `RABBITMQ_USER`, `RABBITMQ_PASSWORD` | prijava v RabbitMQ iz korenske datoteke `.env` |
+
+Za preizkus sočasnih oddaj in izbrisa nastavi `DATABASE_URL_TEST` na ločeno bazo z izvedenimi migracijami. Brez nje Vitest preskoči le ta preizkus.
+
+## Beleženje
+
+Leaderboard sprejme `X-Correlation-ID` od Game Engina in Admina ter ga vrne tudi ob napaki. Če glava manjka, je neveljavna ali se ponovi, ustvari UUID v4. Zapis HTTP vsebuje metodo, predlogo poti, trajanje in status. Ob prekinjeni povezavi zabeleži opozorilo brez statusa. V zapisih ni imen igralcev, teles zahtev, parametrov poizvedbe ali ID-jev iz poti.
+
+Po uspešnem vpisu nove igre objavi še `Result stored`, po dejanskem izbrisu pa `Result deleted`. Dogodek in zapis HTTP imata isti ID zahteve. Ponovitev oddaje ali neuspešen izbris ustvari samo zapis HTTP.
+
+Compose zažene RabbitMQ skupaj z Leaderboardom. Če lokalno izpustiš vse štiri nastavitve RabbitMQ, se zapisi JSON izpišejo na standardni izhod.
 
 ## Zgradba
 

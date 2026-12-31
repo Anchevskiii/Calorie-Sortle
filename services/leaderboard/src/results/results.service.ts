@@ -1,11 +1,15 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../database/prisma.service';
+import { LeaderboardLogger } from '../logging/leaderboard-logger';
 import type { SubmitResultDto } from './dto/submit-result.dto';
 import { storeResult } from './store-result';
 
 @Injectable()
 export class ResultsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly logger: LeaderboardLogger,
+  ) {}
 
   async submit(input: SubmitResultDto): Promise<{ id: string; created: boolean }> {
     if ((input.mode === 'daily') !== (input.challengeDate !== undefined)) {
@@ -29,11 +33,13 @@ export class ResultsService {
 
     const result = await this.prisma.$transaction((tx) => storeResult(tx, input));
     if (!result.matches) throw new ConflictException('Za to igro je že shranjen drugačen rezultat.');
+    if (result.created) this.logger.info('Result stored');
     return { id: result.id, created: result.created };
   }
 
   async remove(id: string): Promise<void> {
     const deleted = await this.prisma.result.deleteMany({ where: { id } });
     if (!deleted.count) throw new NotFoundException('Rezultat ne obstaja.');
+    this.logger.info('Result deleted');
   }
 }

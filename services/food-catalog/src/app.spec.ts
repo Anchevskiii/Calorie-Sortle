@@ -1,4 +1,5 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { Logger, type LogEntry } from '@caloriesort/logging';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { buildApp, type App } from './app.js';
 import { createPrisma } from './db.js';
 import { UsdaClient } from './usda/usda.client.js';
@@ -75,5 +76,61 @@ describe('Food Catalog app (no database)', () => {
     const res = await app.inject({ method: 'GET', url: '/health' });
     expect(res.statusCode).toBe(503);
     expect(res.json()).toEqual({ status: 'error', database: 'unreachable' });
+  });
+});
+
+describe('Food Catalog logging', () => {
+  const correlationId = '550e8400-e29b-41d4-a716-446655440000';
+  // Instead of RabbitMQ, the logs are collected in an array.
+  const published: LogEntry[] = [];
+  let app: App;
+
+  beforeAll(async () => {
+    const logger = new Logger('food-catalog', { publish: async (entry) => void published.push(entry), close: async () => {} });
+    app = await buildApp({
+      prisma: createPrisma('postgresql://nobody:none@127.0.0.1:1/none'),
+      usda: new UsdaClient(undefined),
+      logger,
+      fastify: { logger: false },
+    });
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  it('keeps the correlation ID from the header, returns it and logs the request with it', async () => {
+    published.length = 0;
+    const res = await app.inject({ method: 'GET', url: '/criteria?x=1', headers: { 'X-Correlation-ID': correlationId } });
+    expect(res.headers['x-correlation-id']).toBe(correlationId);
+
+    await vi.waitFor(() => expect(published).toHaveLength(1));
+    expect(published[0]).toMatchObject({
+      service: 'food-catalog',
+      level: 'INFO',
+      correlationId,
+      method: 'GET',
+      url: 'http://localhost/criteria', // without the query string
+      statusCode: 200,
+    });
+  });
+
+  it('creates a new correlation ID when the header is missing or not a UUID, and logs errors as WARN', async () => {
+    published.length = 0;
+    const res = await app.inject({ method: 'GET', url: '/usda/search?q=x', headers: { 'X-Correlation-ID': 'not-a-uuid' } });
+    const newId = res.headers['x-correlation-id'];
+    expect(newId).toMatch(/^[0-9a-f-]{36}$/);
+    expect(newId).not.toBe('not-a-uuid');
+
+    await vi.waitFor(() => expect(published).toHaveLength(1));
+    expect(published[0]).toMatchObject({ correlationId: newId, statusCode: 400, level: 'WARN' });
+  });
+
+  it('does not log the Docker health check', async () => {
+    published.length = 0;
+    await app.inject({ method: 'GET', url: '/health' });
+    await app.inject({ method: 'GET', url: '/criteria' });
+    await vi.waitFor(() => expect(published).toHaveLength(1));
+    expect(published[0].url).toContain('/criteria');
   });
 });

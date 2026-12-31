@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { correlationHeader } from '../common/logging.js';
 import { AppConfig } from '../config.js';
 
 /** Body of Leaderboard POST /results, as agreed in docs/api.md. */
@@ -38,10 +39,9 @@ export class HttpLeaderboardClient extends LeaderboardClient {
   }
 
   async submitResult(payload: GameResultPayload): Promise<SubmitOutcome> {
-
     const res = await fetch(`${this.config.leaderboardUrl}/results`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...correlationHeader() },
       body: JSON.stringify(payload),
       signal: AbortSignal.timeout(5000),
     });

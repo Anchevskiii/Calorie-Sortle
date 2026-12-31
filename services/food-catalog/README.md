@@ -34,6 +34,14 @@ scripts/seed-sources.json ──► scripts/build-seed.ts ──► USDA ──�
 
 Dvojnikov ni: isti USDA ID ali isto slovensko ime (ne glede na velike in male črke) vrne `409`.
 
+### Beleženje
+Vsako zahtevo zabeleži v RabbitMQ s [skupno knjižnico](../../packages/logging/README.md), od tam jo prevzame [Logger](../logger/README.md). Vse je v `app.ts` (kljuki `onRequest` in `onResponse`) in `main.ts` (zapis ob zagonu).
+
+- **Correlation ID:** če zahteva pride z veljavnim `X-Correlation-ID` (pošljeta ga Gateway in Game Engine), ga obdrži, sicer ustvari nov UUID. Vrne ga v istoimenski glavi odgovora. Je tudi Fastifyjev `reqId`, zato je viden tudi v izpisu vsebnika.
+- **Zapis:** po vsaki zahtevi metoda, URL brez parametrov, status in trajanje. Raven določi knjižnica: `INFO` za 2xx/3xx, `WARN` za 4xx, `ERROR` za 5xx.
+- **Brez `/health`:** Docker ga kliče vsakih 10 s, to niso dogodki aplikacije.
+- **Izpad RabbitMQ** ne ustavi storitve: knjižnica se poskuša znova povezati, zapis pa se lahko izgubi.
+
 ### Odločitve v kodi
 | Odločitev | Zakaj |
 |---|---|
@@ -67,7 +75,7 @@ USDA ključ (`USDA_API_KEY` v korenskem `.env`) potrebujeta samo iskanje in uvoz
 ## Lokalni razvoj
 
 ```bash
-cp .env.example .env        # vpiši DATABASE_URL in po želji USDA_API_KEY
+cp .env.example .env        # vpiši DATABASE_URL, RABBITMQ_USER in RABBITMQ_PASSWORD, po želji USDA_API_KEY
 npm install                 # v korenu repozitorija (skupni npm workspace)
 npm run db:migrate          # Prisma: ustvari in uveljavi migracije
 npm run db:seed             # začetni podatki
@@ -77,7 +85,7 @@ npm run dev                 # strežnik z osveževanjem ob spremembah
 | Skripta | Kaj naredi |
 |---|---|
 | `npm test` | Vsi testi. Integracijski tečejo samo, če je nastavljen `DATABASE_URL_TEST` (ločena baza, ki jo testi praznijo). |
-| `npm run build` | Prisma klient in prevod TypeScripta v `dist/` |
+| `npm run build` | Skupna knjižnica za beleženje, Prisma klient in prevod TypeScripta v `dist/` |
 | `npm run db:deploy` | Uveljavi migracije brez Prisma CLI (enako kot v Dockerju) |
 | `npm run seed:build` | Enkratna gradnja `prisma/seed-data/foods.json` iz USDA (potrebuje `USDA_API_KEY`) |
 

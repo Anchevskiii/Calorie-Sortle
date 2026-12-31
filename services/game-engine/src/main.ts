@@ -1,5 +1,6 @@
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module.js';
+import { AppLogger } from './common/logging.js';
 import { setupApp } from './setup-app.js';
 
 try {
@@ -15,3 +16,4 @@ setupApp(app);
 app.enableShutdownHooks();
 
 await app.listen(Number(process.env.PORT ?? 3000), process.env.HOST ?? '0.0.0.0');
+app.get(AppLogger).info('Game Engine started');

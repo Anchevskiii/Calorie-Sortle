@@ -64,7 +64,7 @@ flowchart LR
 
 ## RabbitMQ in beleženje
 
-V Compose so že pripravljeni izmenjevalnik, vrsta in povezava med njima. Shema prikazuje načrtovani tok sporočil po vključitvi šestih pošiljateljev in Loggerja.
+Compose ustvari izmenjevalnik, vrsto in povezavo med njima. Shema prikazuje tok sporočil, ko vseh šest pošiljateljev beleži. Zdaj beležijo Gateway, Food Catalog in Game Engine.
 
 ```mermaid
 flowchart LR

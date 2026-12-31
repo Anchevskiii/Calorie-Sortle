@@ -1,3 +1,4 @@
+import { withCorrelation } from '@caloriesort/logging';
 import { Injectable, Logger, type OnApplicationBootstrap, type OnApplicationShutdown } from '@nestjs/common';
 import { AppConfig } from '../config.js';
 import { GamesService } from './games.service.js';
@@ -23,7 +24,8 @@ export class GameMaintenance implements OnApplicationBootstrap, OnApplicationShu
 
   onApplicationBootstrap(): void {
     if (this.config.maintenanceIntervalMs > 0) {
-      this.timer = setInterval(() => void this.runOnce(), this.config.maintenanceIntervalMs);
+      // A run is not part of any request, so it gets its own correlation ID, which its calls to Leaderboard pass on.
+      this.timer = setInterval(() => void withCorrelation(undefined, () => this.runOnce()), this.config.maintenanceIntervalMs);
       this.timer.unref();
     }
   }

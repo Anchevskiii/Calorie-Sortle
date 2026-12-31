@@ -1,4 +1,6 @@
 import { Test } from '@nestjs/testing';
+import { CORRELATION_HEADER, Logger, type LogEntry } from '@caloriesort/logging';
+import { AccountLogger } from '../logging/account-logger';
 import { createHash } from 'node:crypto';
 import {
   afterAll,
@@ -11,7 +13,7 @@ import {
   type Mock,
 } from 'vitest';
 import type { INestApplication } from '@nestjs/common';
-import request = require('supertest');
+import request from 'supertest';
 import { AuthController } from './auth.controller';
 import { InvitationsController } from './invitations.controller';
 import { InvitationsRepository } from './invitations.repository';
@@ -26,6 +28,11 @@ import { setupApp } from '../setup-app';
 const userId = '00000000-0000-4000-8000-000000000001';
 
 describe('Account API', () => {
+  const entries: LogEntry[] = [];
+  const logger = new Logger('account', {
+    async publish(entry) { entries.push(entry); },
+    async close() {},
+  });
   let app: INestApplication;
   let createUser: Mock<UsersRepository['create']>;
   let findPublicProfile: Mock<UsersRepository['findPublicProfile']>;
@@ -41,6 +48,7 @@ describe('Account API', () => {
     const module = await Test.createTestingModule({
       controllers: [AuthController, InvitationsController, UsersController],
       providers: [
+        { provide: AccountLogger, useValue: logger },
         PasswordHasher,
         UsersService,
         InvitationsService,
@@ -55,6 +63,7 @@ describe('Account API', () => {
   });
 
   beforeEach(() => {
+    entries.length = 0;
     createUser = vi.fn<UsersRepository['create']>();
     findPublicProfile = vi.fn<UsersRepository['findPublicProfile']>();
     listUsers = vi.fn<UsersRepository['list']>();
@@ -110,6 +119,13 @@ describe('Account API', () => {
       }),
     );
     expect(storedUser?.passwordHash).not.toBe('secure-pass-123');
+    const correlationId = response.headers['x-correlation-id'];
+    expect(correlationId).toBeTruthy();
+    expect(entries).toMatchObject([
+      { service: 'account', message: 'Account registered', correlationId },
+      { service: 'account', statusCode: 201, method: 'POST', level: 'INFO', correlationId },
+    ]);
+    expect(JSON.stringify(entries)).not.toMatch(/secure-pass-123|example.com|scrypt/);
   });
 
   it('rejects duplicate usernames or emails with 409', async () => {
@@ -184,6 +200,7 @@ describe('Account API', () => {
       response.body.id,
       expect.stringMatching(/^[0-9a-f]{64}$/),
     );
+    expect(JSON.stringify(entries)).not.toContain(response.body.code);
   });
 
   it('revokes an invitation and reports missing or unavailable invitations', async () => {
@@ -266,6 +283,32 @@ describe('Account API', () => {
     await request(app.getHttpServer()).get('/users?limit=1000').expect(400);
   });
 
+  it('keeps the gateway correlation ID on errors and logs only the route template', async () => {
+    const id = '550e8400-e29b-41d4-a716-446655440000';
+    findPublicProfile.mockResolvedValueOnce(null);
+    await request(app.getHttpServer())
+      .get(`/users/${userId}?key=secret`)
+      .set(CORRELATION_HEADER, id)
+      .set('Authorization', 'Bearer secret')
+      .expect(CORRELATION_HEADER, id)
+      .expect(404);
+    expect(entries).toMatchObject([{
+      correlationId: id, service: 'account', level: 'WARN', statusCode: 404,
+      method: 'GET', url: expect.stringMatching(/^http:\/\/account:\d+\/users\/:id$/),
+      durationMs: expect.any(Number),
+    }]);
+    expect(JSON.stringify(entries)).not.toContain('secret');
+  });
+
+  it('replaces an invalid ID even when validation fails', async () => {
+    const response = await request(app.getHttpServer()).get('/users/private-value')
+      .set(CORRELATION_HEADER, 'invalid').expect(400);
+    const id = response.headers['x-correlation-id'];
+    expect(id).toMatch(/^[a-f0-9-]{36}$/);
+    expect(entries).toMatchObject([{ correlationId: id, statusCode: 400, level: 'WARN' }]);
+    expect(JSON.stringify(entries)).not.toContain('private-value');
+  });
+
   it('publishes the implemented routes in OpenAPI', async () => {
     const response = await request(app.getHttpServer()).get('/openapi.json').expect(200);
 
@@ -276,5 +319,8 @@ describe('Account API', () => {
     expect(response.body.paths).toHaveProperty('/users/{id}');
     expect(response.body.paths).toHaveProperty('/users/{id}/profile');
     expect(response.body.paths).toHaveProperty('/users/{id}/status');
+    expect(response.body.paths['/users/{id}'].get.parameters).toContainEqual(
+      expect.objectContaining({ name: CORRELATION_HEADER, in: 'header', required: false }),
+    );
   });
 });

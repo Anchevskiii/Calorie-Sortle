@@ -5,12 +5,13 @@ import { AppModule } from '../app.module.js';
 import { FoodCatalogClient } from '../clients/food-catalog.client.js';
 import { LeaderboardClient } from '../clients/leaderboard.client.js';
 import { Clock } from '../common/clock.js';
+import { AppLogger } from '../common/logging.js';
 import { AppConfig } from '../config.js';
 import { GameMaintenance } from '../games/game-maintenance.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { setupApp } from '../setup-app.js';
 import { SettingsService } from '../settings/settings.service.js';
-import { FakeClock, FakeFoodCatalog, FakeLeaderboard } from './fakes.js';
+import { FakeClock, FakeFoodCatalog, FakeLeaderboard, fakeLogger } from './fakes.js';
 
 try {
   process.loadEnvFile();
@@ -64,6 +65,8 @@ export async function createTestContext(): Promise<TestContext> {
     .useValue(leaderboard)
     .overrideProvider(Clock)
     .useValue(clock)
+    .overrideProvider(AppLogger)
+    .useValue(fakeLogger())
     .compile();
 
   const app = moduleRef.createNestApplication({ logger: false });

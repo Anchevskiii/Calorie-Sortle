@@ -1,14 +1,17 @@
 FROM node:22-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json tsconfig.base.json ./
+COPY packages/logging/package.json packages/logging/package.json
 COPY services/leaderboard/package.json services/leaderboard/package.json
 RUN npm ci --workspace=@caloriesort/leaderboard --include-workspace-root --ignore-scripts --no-audit --no-fund
+COPY packages/logging/ packages/logging/
 COPY services/leaderboard/ services/leaderboard/
 RUN npm run build --workspace=@caloriesort/leaderboard
 
 FROM node:22-alpine AS prod-deps
 WORKDIR /app
 COPY package.json package-lock.json ./
+COPY packages/logging/package.json packages/logging/package.json
 COPY services/leaderboard/package.json services/leaderboard/package.json
 RUN npm ci --workspace=@caloriesort/leaderboard --omit=dev --omit=optional --omit=peer --ignore-scripts --no-audit --no-fund \
   && mkdir -p services/leaderboard/node_modules \
@@ -18,6 +21,8 @@ RUN npm ci --workspace=@caloriesort/leaderboard --omit=dev --omit=optional --omi
 FROM node:22-alpine
 WORKDIR /app
 ENV NODE_ENV=production PORT=3000
+COPY --from=build --chown=node:node /app/packages/logging/package.json ./packages/logging/
+COPY --from=build --chown=node:node /app/packages/logging/dist ./packages/logging/dist
 COPY --from=prod-deps --chown=node:node /app/node_modules ./node_modules
 COPY --from=prod-deps --chown=node:node /app/services/leaderboard/node_modules ./services/leaderboard/node_modules
 COPY --from=build --chown=node:node /app/services/leaderboard/dist ./services/leaderboard/dist

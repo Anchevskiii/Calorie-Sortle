@@ -4,6 +4,9 @@
 !package.json
 !package-lock.json
 !tsconfig.base.json
+!packages/logging/package.json
+!packages/logging/tsconfig.json
+!packages/logging/src/
 !services/food-catalog/package.json
 !services/food-catalog/tsconfig.json
 !services/food-catalog/tsconfig.build.json

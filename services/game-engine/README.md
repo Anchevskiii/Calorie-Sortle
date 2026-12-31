@@ -61,6 +61,14 @@ Mapa `src/rules` nima baze ne HTTP, zato so pravila preizkušena z enostavnimi u
 
 **Igralec:** Game Engine bere glavi `X-User-Id` in `X-User-Name` (URL-kodirano), ki ju nastavi API Gateway po preverjanju žetona Supabase. Neprijavljen igralec je gost z ID-jem `guest-…`. Igralca bere samo `src/common/current-user.ts`, zato je preverjanje žetona v storitvi ([odprta vprašanja](../../docs/05-odprta-vprasanja.md)) sprememba na enem mestu.
 
+### Beleženje
+Vsako zahtevo zabeleži v RabbitMQ s [skupno knjižnico](../../packages/logging/README.md), od tam jo prevzame [Logger](../logger/README.md). Vse je v `src/common/logging.ts`.
+
+- **Correlation ID:** če zahteva pride z veljavnim `X-Correlation-ID` (pošlje ga Gateway), ga obdrži, sicer ustvari nov UUID, in ga vrne v glavi odgovora.
+- **Posredovanje:** klica Food Cataloga in Leaderboarda pošljeta isti ID (`correlationHeader()`), zato imajo zapisi vseh treh storitev za eno zahtevo isti ID.
+- **Opravilo v ozadju** ni del nobene zahteve, zato vsak zagon dobi svoj ID.
+- **Zapis:** po vsaki zahtevi metoda, URL brez parametrov, status in trajanje (raven določi knjižnica). Brez `/health`, ki ga Docker kliče vsakih 10 s.
+
 ## Zagon v Dockerju
 
 Storitev in njena baza sta v korenskem [`compose.yaml`](../../compose.yaml):
@@ -80,7 +88,7 @@ Ob zagonu vsebnik izvede migracije, ustvari privzete nastavitve igre (če jih š
 ## Lokalni razvoj
 
 ```bash
-cp .env.example .env        # DATABASE_URL, FOOD_CATALOG_URL (Food Catalog mora teči)
+cp .env.example .env        # DATABASE_URL, FOOD_CATALOG_URL (Food Catalog mora teči), RABBITMQ_USER in RABBITMQ_PASSWORD
 npm install                 # v korenu repozitorija (skupni npm workspace)
 npm run db:migrate          # Prisma: ustvari in uveljavi migracije
 npm run dev                 # strežnik z osveževanjem ob spremembah
@@ -89,7 +97,7 @@ npm run dev                 # strežnik z osveževanjem ob spremembah
 | Skripta | Kaj naredi |
 |---|---|
 | `npm test` | Vsi testi. Integracijski tečejo samo, če je nastavljen `DATABASE_URL_TEST`. Uporabljajo lažni Food Catalog, Leaderboard in uro. |
-| `npm run build` | Prisma klient in prevod v `dist/` |
+| `npm run build` | Skupna knjižnica za beleženje, Prisma klient in prevod v `dist/` |
 | `npm run db:deploy` | Uveljavi migracije brez Prisma CLI (enako kot v Dockerju) |
 
 ## Zgradba
@@ -102,7 +110,7 @@ src/
   settings/   nastavitve igre, ki jih spreminja admin
   rules/      čista pravila igre: točkovanje, težavnost, življenja, čas (brez baze in HTTP)
   clients/    klienta za Food Catalog in Leaderboard
-  common/     igralec iz glav, ura, datumi
+  common/     igralec iz glav, ura, datumi, beleženje (logging.ts)
   migrate/, seed/   migracije in privzete nastavitve ob zagonu
 prisma/       shema in migracije
 ```
